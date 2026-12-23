@@ -24,6 +24,23 @@ Buka [latihan fitur di sel 7](BELAJAR_PIPELINE.html#sel-7). Bandingkan contoh 1 
 
 Buka [pipeline.ipynb](../pipeline.ipynb) di folder utama. Tampilkan bagian 4 untuk confusion matrix, bagian 5 untuk tujuh metode, dan bagian 6 untuk demo. Gunakan [menu terminal](../menu.py) dengan perintah `python menu.py` jika ingin beralih dari notebook. Pilihan 8 membuka metrik dan 9 menerima komentar bebas. Tekan Enter pada kolom komentar untuk enam contoh.
 
+### Jika diminta menjelaskan prosesnya
+
+Gunakan nomor sel di [panduan belajar](BELAJAR_PIPELINE.html). Nomor ini menghitung sel teks dan kode dari atas. Angka dalam kurung siku di Jupyter hanya menunjukkan urutan eksekusi kode.
+
+| Pertanyaan | Sel yang dibuka | Contoh jawaban |
+| --- | --- | --- |
+| Mengapa hasil tiap fold bisa berbeda? | [34](BELAJAR_PIPELINE.html#sel-34) | Hanya 6 dari 41 video yang memiliki komentar positif menurut aturan. Dua video saja menyumbang 29 dari 36 contoh positif. |
+| Apa yang dibaca model? | [36](BELAJAR_PIPELINE.html#sel-36) | Model membaca angka yang mewakili potongan karakter, kata, dan sembilan ciri tambahan. Saya bisa menunjukkan nilai sebelum dan sesudah StandardScaler. |
+| Bagaimana memastikan pemisahan data? | [38](BELAJAR_PIPELINE.html#sel-38) | Pada tiap putaran, saya memeriksa bahwa video latih dan validasi terpisah. Setiap komentar mendapat satu prediksi dari model yang belum pernah melihat video asalnya. |
+| Dari mana angka di confusion matrix berasal? | [40](BELAJAR_PIPELINE.html#sel-40) | Saya menggabungkan prediksi validasi dari lima putaran lalu mencocokkannya dengan label otomatis. Keempat hitungannya sama dengan laporan tersimpan. |
+| Mengapa dua komentar lain ikut ditandai? | [42](BELAJAR_PIPELINE.html#sel-42) | Pada kasus pertama, huruf hias paling menaikkan skor di antara sembilan fitur buatan. Pada kasus kedua, pengaruh terbesar berasal dari emoji. Keduanya masih perlu diperiksa manusia. |
+| Mengapa threshold tidak dinaikkan saja? | [44](BELAJAR_PIPELINE.html#sel-44) | Pada ambang 0,98, jumlah false positive turun dari dua menjadi satu. Namun, empat komentar positif terlewat dan F1 turun dari 97,30% ke 92,75%. |
+
+Akhiri dengan [ringkasan di sel 46](BELAJAR_PIPELINE.html#sel-46). Sebutkan sumber label saat membacakan angka. Jika kamu memakai dataset baru, ambil hasil dari notebook yang sudah dijalankan ulang.
+
+### Demo dari terminal
+
 Jalankan dari PowerShell di folder proyek. Demo bisa berjalan tanpa internet.
 
 ```powershell
