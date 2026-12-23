@@ -11,7 +11,8 @@
 {% include "navigasi.html" %}
 <main>
 <h1>Periksa komentar YouTube</h1>
-<p>{% if manual %}Model ini dilatih dengan label dari penilai manusia.{% else %}Demo ini masih memakai model lama yang dilatih dengan label otomatis.{% endif %}</p>
+{% if manual %}
+<p>Model ini dilatih dengan label dari penilai manusia.</p>
 <p>Apakah komentarnya mengajak orang berjudi atau justru memperingatkan mereka? Pilih contoh <b>Larangan</b> untuk melihat kapan aturan konteks mengubah prediksi model.</p>
 <form id="demo">
 <div class="baris"><label for="teks">Teks komentar</label><output id="panjang">0 / 1.500</output></div>
@@ -27,7 +28,18 @@
 <small>Skor 0,5 atau lebih memberi kelas model 1. Aturan konteks dapat mengubah keputusan akhir. Skor belum dikalibrasi sebagai peluang nyata.</small>
 </section>
 <footer>Aplikasi memproses teks di server tanpa menyimpannya sebagai data latih. Hasil ini hanya indikasi. Periksa konteks komentar sebelum mengambil tindakan.</footer>
-</main>
 <script src="/static/demo.js"></script>
+{% else %}
+<p>Prediksi tersedia setelah model dilatih dengan label manusia.</p>
+{% if pratinjau %}
+<section>
+  <h2>Siapkan model</h2>
+  <p>Buka <b>Menu.cmd</b> di folder proyek. Pilih <b>4</b> untuk menilai komentar asli. Simpan semua jawaban ke CSV, lalu pilih <b>5</b> untuk melatih model.</p>
+  <p>Buka ulang demo setelah training selesai. Jawaban di halaman latihan hanya untuk berlatih.</p>
+  <p><a href="/belajar#sel-10">Lihat langkah pelabelan</a> · <a href="/dataset">Periksa dataset</a></p>
+</section>
+{% endif %}
+{% endif %}
+</main>
 </body>
 </html>

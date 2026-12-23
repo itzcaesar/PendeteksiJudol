@@ -62,6 +62,30 @@ def grafik_evaluasi(hasil, metrik, acuan):
     plt.show()
 
 
+def grafik_belajar(kurva):
+    """Tampilkan rata-rata pada fold yang memiliki semua ukuran data latih."""
+    lengkap = kurva.groupby("fold").persen_video.transform("size").eq(3)
+    tabel = kurva[lengkap].groupby("persen_video")[["latih", "validasi"]].mean()
+    if tabel.empty or kurva[lengkap].jumlah_video.nunique() < 2:
+        print("Video berlabel belum cukup untuk membandingkan beberapa ukuran training.")
+        return
+    gambar, ax = plt.subplots(figsize=(8, 3.8), facecolor=LATAR)
+    ax.set_facecolor(LATAR)
+    for kolom, warna in [("latih", HIJAU), ("validasi", MERAH)]:
+        ax.plot(tabel.index, tabel[kolom], "o-", color=warna, label=kolom.capitalize())
+    ax.set_xticks([50, 75, 100], ["50%", "75%", "100%"])
+    ax.set_ylim(-0.03, 1.03)
+    ax.set_ylabel("F1 kelas promosi", color=TINTA)
+    ax.set_xlabel("Proporsi video latih dalam tiap fold", color=TINTA)
+    ax.set_title(f"Learning curve · {kurva[lengkap].fold.nunique()} fold lengkap", color=TINTA, loc="left")
+    ax.tick_params(colors=TINTA)
+    ax.spines[:].set_visible(False)
+    ax.grid(axis="y", alpha=0.2)
+    ax.legend(frameon=False, labelcolor=TINTA)
+    gambar.tight_layout()
+    plt.show()
+
+
 def grafik_perbandingan(daftar_skor):
     """Gunakan skala persentase yang sama untuk setiap metode."""
     gambar, sumbu = plt.subplots(figsize=(9, 3.3), dpi=120, facecolor=LATAR)

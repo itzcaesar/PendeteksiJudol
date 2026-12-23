@@ -1,8 +1,0 @@
-eval,model,precision,recall,f1,tn,fp,fn,tp,f1_mean,f1_std
-cv_rule_labels,Aturan,1.0,1.0,1.0,8429,0,0,36,1.0,0.0
-cv_rule_labels,Naive Bayes,0.0,0.0,0.0,8428,1,36,0,0.0,0.0
-cv_rule_labels,SVM linear,0.0,0.0,0.0,8429,0,36,0,0.0,0.0
-cv_rule_labels,Regresi logistik,0.0,0.0,0.0,8429,0,36,0,0.0,0.0
-cv_rule_labels,Regresi logistik + 9 fitur,0.9474,1.0,0.973,8427,2,0,36,0.96,0.08
-cv_rule_labels,Regresi logistik + 9 fitur + bobot video,0.9474,1.0,0.973,8427,2,0,36,0.96,0.08
-cv_rule_labels,Model + aturan konteks,0.9474,1.0,0.973,8427,2,0,36,0.96,0.08

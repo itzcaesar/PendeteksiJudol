@@ -86,14 +86,14 @@ def tampilkan_hasil():
         print("Belum ada laporan manual. Selesaikan menu 4, lalu jalankan menu 5 dan 7.")
         return
     from data import data_latih_manual, data_uji_manual
-    from train import versi_latih
+    from train import versi_latih, versi_rancangan
     try:
         versi = versi_latih(data_latih_manual())
         with paths.HASIL_MANUAL.open(encoding="utf-8-sig") as berkas:
             laporan = [b for b in csv.DictReader(berkas) if b["model"] == "Model + aturan konteks"]
         for baris in laporan:
-            if baris["versi_latih"] != versi:
-                print("Data latih berubah. Jalankan ulang menu 5 dan 7.")
+            if baris["versi_latih"] != versi or baris.get("versi_rancangan") != versi_rancangan():
+                print("Data atau rancangan berubah. Laporan sebelumnya tidak berlaku.")
                 return
             uji = baris["eval"] == "human_test"
             if uji and baris["versi_uji"] != versi_latih(data_uji_manual()):
@@ -137,7 +137,7 @@ def menu():
         print("""
   Data dan pelabelan
   1  Ambil komentar dari YouTube
-  2  Perbarui label dan gabungkan hasil penilaian
+  2  Perbarui data dan gabungkan hasil penilaian
   3  Pilih komentar untuk dinilai
   4  Nilai komentar pengembangan di browser
 
@@ -172,7 +172,8 @@ def menu():
             if not paths.MODEL_MANUAL.exists() or setuju("Latih ulang dan ganti model manual?"):
                 jalankan("train.py")
         elif pilihan == "7":
-            if setuju("Hitung ulang laporan manual?"):
+            print("Jika jawaban uji sudah lengkap, menu ini membuka hasil akhir untuk model dari menu 5.")
+            if setuju("Hitung laporan untuk rancangan yang sudah ditetapkan?"):
                 jalankan("evaluate.py")
         elif pilihan == "8":
             tampilkan_hasil()

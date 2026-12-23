@@ -1,15 +1,14 @@
-"""Buat label awal dan simpan koreksi pengembangan berdasarkan ID komentar."""
+"""Pisahkan video dan simpan penilaian pengembangan berdasarkan ID komentar."""
 import argparse
 
 import paths
-from data import baca_penilaian, lembar_kosong, bagi_video, pisahkan_data, baca_csv, teks_unik, periksa_label
-from judol import label_aturan
+from sklearn.model_selection import GroupShuffleSplit
+from data import baca_penilaian, lembar_kosong, pisahkan_data, baca_csv, periksa_label
 
 
 def buat_label():
     komentar = baca_csv("comments.csv").drop_duplicates("cid")
     komentar = komentar[komentar.text.str.strip().ne("")].copy()
-    komentar["auto_label"] = komentar.text.map(label_aturan)
     komentar["label"] = ""
     komentar["checked"] = 0
     komentar["split"] = "dev"
@@ -48,9 +47,10 @@ def sisihkan_video_uji(komentar):
     if komentar.checked.any():
         raise ValueError("Pisahkan video sebelum anotasi atau gunakan kumpulan uji baru.")
 
-    unik = teks_unik(komentar)
-    _, indeks_uji = bagi_video(unik, "auto_label")[0]
-    video_uji = unik.iloc[indeks_uji].video_id
+    # Sisihkan video tanpa melihat label, isi komentar, atau prediksi.
+    pembagi = GroupShuffleSplit(n_splits=1, test_size=0.2, random_state=42)
+    _, indeks_uji = next(pembagi.split(komentar, groups=komentar.video_id))
+    video_uji = komentar.iloc[indeks_uji].video_id
     komentar.loc[komentar.video_id.isin(video_uji), "split"] = "test"
 
 
@@ -67,11 +67,10 @@ def utama(buat_data_uji=False):
     elif berkas_uji.exists() or not data_uji.empty:
         baca_penilaian(berkas_uji, data_uji, lengkap=True)
 
-    kolom = ["cid", "video_id", "author", "text", "auto_label", "label", "checked", "split"]
+    kolom = ["cid", "video_id", "author", "text", "label", "checked", "split"]
     komentar[kolom].to_csv(paths.DATA / "labeled.csv", index=False, encoding="utf-8-sig")
     print(f"{len(komentar)} komentar berisi teks.")
     print(f"Data pengembangan memuat {len(pengembangan)} komentar unik. "
-          f"Aturan menandai {pengembangan.auto_label.sum()} komentar. "
           f"Penilai sudah memeriksa {pengembangan.checked.sum()} komentar.")
     print(f"Data uji memuat {len(data_uji)} komentar dari {data_uji.video_id.nunique()} video.")
     if data_uji.empty:

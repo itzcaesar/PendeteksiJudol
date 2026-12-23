@@ -7,6 +7,7 @@ from sklearn.pipeline import FeatureUnion, make_pipeline
 from sklearn.preprocessing import FunctionTransformer, StandardScaler
 
 import paths
+import judol
 from data import data_latih_manual, periksa_data_latih
 from judol import clean, feature_matrix
 
@@ -53,11 +54,19 @@ def versi_latih(data):
     return joblib.hash(data[kolom].sort_values("cid").to_dict("list"))
 
 
+def versi_rancangan():
+    """Perubahan fitur, aturan, ambang, atau konfigurasi training memerlukan model baru."""
+    sumber = paths.ROOT / "src"
+    return joblib.hash((judol.AMBANG, (sumber / "judol.py").read_text(encoding="utf-8"),
+                        (sumber / "train.py").read_text(encoding="utf-8")))
+
+
 def simpan_model_manual():
     data_latih = data_latih_manual()
     print(f"Melatih model dengan {len(data_latih)} label manual dari {data_latih.video_id.nunique()} video.")
     model = latih_model(data_latih)
     model.versi_latih_ = versi_latih(data_latih)
+    model.versi_rancangan_ = versi_rancangan()
     paths.ARTIFACTS.mkdir(exist_ok=True)
     sementara = paths.MODEL_MANUAL.with_suffix(".tmp")
     joblib.dump(model, sementara)
@@ -71,8 +80,9 @@ def model_penelitian(data_latih):
     if not paths.MODEL_MANUAL.exists():
         return latih_model(data_latih)
     model = joblib.load(paths.MODEL_MANUAL)
-    if getattr(model, "versi_latih_", None) != versi_latih(data_latih):
-        raise ValueError("Label atau teks latih berubah. Jalankan menu 5 sebelum evaluasi.")
+    if (getattr(model, "versi_latih_", None) != versi_latih(data_latih)
+            or getattr(model, "versi_rancangan_", None) != versi_rancangan()):
+        raise ValueError("Data atau rancangan berubah. Jalankan menu 5 sebelum evaluasi.")
     return model
 
 

@@ -1,5 +1,7 @@
 """Baca data, periksa anotasi, dan pisahkan video latih dari video uji."""
+from collections import Counter, defaultdict
 from pathlib import Path
+import re
 
 import pandas as pd
 from sklearn.model_selection import StratifiedGroupKFold
@@ -23,9 +25,7 @@ def periksa_label(data):
     if data.cid.duplicated().any() or data.cid.eq("").any():
         raise ValueError("ID komentar kosong atau ganda.")
 
-    for kolom in ("checked", "label", "auto_label"):
-        if kolom == "auto_label" and kolom not in data:
-            continue
+    for kolom in ("checked", "label"):
         jawaban_manual = kolom == "label"
         nilai = data.loc[data.checked == 1, kolom] if jawaban_manual else data[kolom]
         angka = pd.to_numeric(nilai, errors="coerce")
@@ -37,6 +37,41 @@ def periksa_label(data):
 def kunci_teks(teks):
     """Samakan kapital, huruf hias dan jarak untuk membandingkan isi komentar."""
     return " ".join(clean(teks).split())
+
+
+def saring_kemiripan(calon, teks_uji):
+    """Bandingkan isi saja. Utamakan teks uji lalu contoh latih pertama yang unik."""
+    terlihat = set()
+    indeks = defaultdict(list)
+    ukuran = []
+    dipakai = []
+
+    def catat(teks, *, uji):
+        bersih = kunci_teks(teks)
+        kunci = re.sub(r"[\W_]+", " ", bersih).strip() or bersih
+        if kunci in terlihat:
+            return False
+        terlihat.add(kunci)
+        if len(kunci) < 30:
+            return True
+
+        # Cosine similarity dari himpunan potongan 5 karakter, tanpa TF-IDF.
+        potongan = {kunci[i:i+5] for i in range(len(kunci) - 4)}
+        if not uji:
+            sama = Counter(j for bagian in potongan for j in indeks.get(bagian, ()))
+            for j, jumlah in sama.items():
+                if jumlah / (len(potongan) * ukuran[j]) ** 0.5 >= 0.90:
+                    return False
+        for bagian in potongan:
+            indeks[bagian].append(len(ukuran))
+        ukuran.append(len(potongan))
+        return True
+
+    for teks in teks_uji:
+        catat(teks, uji=True)
+    for teks in calon.text:
+        dipakai.append(catat(teks, uji=False))
+    return calon.loc[dipakai].reset_index(drop=True)
 
 
 def teks_unik(data):
@@ -82,42 +117,46 @@ def periksa_id_uji(data_uji):
             raise ValueError("Pembagian uji berubah. Periksa labeled.csv dan test.csv.")
 
 
-def data_pengembangan():
-    """Ambil data pengembangan saja. Dari test.csv hanya kolom ID yang dibaca."""
+def baca_pembagian():
+    """Dari test.csv hanya kolom ID yang dibaca."""
     berlabel = baca_csv("labeled.csv")
     if "split" not in berlabel:
         raise ValueError("Jalankan python src/label.py --init-test untuk memisahkan video.")
     pengembangan, data_uji = pisahkan_data(berlabel)
     periksa_id_uji(data_uji)
-    return pengembangan
+    return pengembangan, data_uji
 
 
-def periksa_data_latih(data, kolom_label="label"):
+def data_pengembangan():
+    return baca_pembagian()[0]
+
+
+def periksa_data_latih(data):
     if "split" not in data or not data.split.eq("dev").all():
         raise ValueError("Training dan validasi silang hanya boleh memakai data pengembangan.")
-    if kolom_label not in ("label", "auto_label"):
-        raise ValueError("Sumber label tidak dikenal.")
-    if kolom_label == "label" and not data.checked.eq(1).all():
+    if not data.checked.eq(1).all():
         raise ValueError("Data latih manual masih berisi komentar yang belum dinilai.")
-    if not data[kolom_label].isin([0, 1]).all():
+    if not data.label.isin([0, 1]).all():
         raise ValueError("Label harus 0 atau 1.")
 
 
-def bagi_video(data, kolom_label, jumlah_fold=5):
+def bagi_video(data, jumlah_fold=5):
     """Setiap video hanya masuk ke satu fold validasi."""
-    periksa_data_latih(data, kolom_label)
+    periksa_data_latih(data)
     if data.cid.duplicated().any() or data.text.map(kunci_teks).duplicated().any():
         raise ValueError("Ada ID atau teks berulang. Bersihkan duplikat sebelum membagi fold.")
-    daftar_label = data[kolom_label].astype(int)
-    if daftar_label.nunique() != 2 or data.video_id.nunique() < jumlah_fold:
-        raise BelumSiap(f"Perlu dua kelas dan minimal {jumlah_fold} video untuk validasi.")
+    sebaran = data.groupby("label").video_id.nunique()
+    if len(sebaran) != 2 or sebaran.min() < 2:
+        raise BelumSiap("Setiap kelas perlu muncul di sedikitnya dua video pengembangan.")
 
-    pembagi = StratifiedGroupKFold(n_splits=jumlah_fold, shuffle=True, random_state=42)
-    pembagian = list(pembagi.split(data.text, daftar_label, groups=data.video_id))
-    for indeks_latih, _ in pembagian:
-        if daftar_label.iloc[indeks_latih].nunique() < 2:
-            raise BelumSiap("Kelas positif dan negatif perlu tersebar di lebih banyak video latih.")
-    return pembagian
+    # Pilih pembagian berdasarkan cakupan kelas, tanpa melihat skor model.
+    for jumlah in range(min(jumlah_fold, int(sebaran.min())), 1, -1):
+        for seed in range(42, 52):
+            pembagi = StratifiedGroupKFold(n_splits=jumlah, shuffle=True, random_state=seed)
+            fold = list(pembagi.split(data.text, data.label, groups=data.video_id))
+            if all(data.label.iloc[v].nunique() == 2 for _, v in fold):
+                return fold
+    raise BelumSiap("Belum ada pembagian dengan dua kelas di setiap fold. Tambah video berlabel.")
 
 
 def lembar_kosong(data):
@@ -130,6 +169,8 @@ def lembar_kosong(data):
 
 def baca_penilaian(berkas, sumber, *, lengkap=False, wajib_selesai=False):
     lembar = baca_csv(berkas)
+    if "label_ai" in lembar or "sumber" in lembar:
+        raise ValueError("Penilaian AI tidak boleh masuk sebagai jawaban manusia.")
     periksa_label(lembar)
     diperiksa = lembar[lembar.checked == 1].copy()
     if lengkap and set(lembar.cid) != set(sumber.cid):
@@ -159,7 +200,7 @@ def lembar_selesai(nama, sumber):
 
 def data_latih_manual():
     """Gabungkan penilaian terdahulu dan daftar aktif tanpa mengambil label aturan."""
-    data = data_pengembangan()
+    data, uji = baca_pembagian()
     label = data.loc[data.checked == 1].set_index("cid").label
     if (paths.DATA / "review.csv").exists() or (paths.DATA / "review.draf.json").exists():
         terbaru = lembar_selesai("review", data).set_index("cid").label
@@ -170,6 +211,10 @@ def data_latih_manual():
     latih = data.loc[data.cid.isin(label.index), kolom].copy().reset_index(drop=True)
     latih["label"] = latih.cid.map(label).astype(int)
     latih["checked"] = 1
+    jumlah = len(latih)
+    latih = saring_kemiripan(latih, uji.text)
+    if len(latih) < jumlah:
+        print(f"{jumlah - len(latih)} komentar mirip disisihkan sebelum training.")
     periksa_data_latih(latih)
     if latih.label.nunique() < 2:
         raise BelumSiap("Data latih manual baru berisi satu kelas. Gabungkan hasil lewat menu 2 "

@@ -9,14 +9,13 @@ import paths
 from data import (BelumSiap, bagi_video, data_latih_manual, data_uji_manual,
                   kunci_teks, periksa_data_latih)
 from judol import AMBANG, keputusan_akhir, label_aturan
-from train import buat_model, latih_model, model_penelitian, versi_latih
+from train import buat_model, latih_model, model_penelitian, versi_latih, versi_rancangan
 
 MODEL_UTAMA = "Regresi logistik + 9 fitur + bobot video"
 SISTEM = "Model + aturan konteks"
 
 
-def prediksi_semua(data_latih, data_uji, *, model_utama=None):
-    """Bandingkan aturan, empat model pembanding, model berbobot dan sistem akhir."""
+def periksa_pemisahan(data_latih, data_uji):
     periksa_data_latih(data_latih)
     if not data_uji.checked.eq(1).all() or not data_uji.label.isin([0, 1]).all():
         raise ValueError("Evaluasi hanya menerima jawaban manual yang sudah disimpan.")
@@ -26,23 +25,32 @@ def prediksi_semua(data_latih, data_uji, *, model_utama=None):
         raise ValueError("Ada video yang masuk ke data latih sekaligus data evaluasi.")
     if data_latih.text.map(kunci_teks).isin(data_uji.text.map(kunci_teks)).any():
         raise ValueError("Ada teks yang sama setelah normalisasi di kedua kelompok.")
+
+
+def prediksi_utama(model, teks):
+    skor = model.predict_proba(teks)[:, 1]
+    return {
+        MODEL_UTAMA: (skor >= AMBANG).astype(int),
+        SISTEM: [keputusan_akhir(t, s)[0] for t, s in zip(teks, skor)],
+    }
+
+
+def prediksi_semua(data_latih, validasi, model_utama):
+    """Bandingkan tujuh metode hanya di bagian pengembangan."""
+    periksa_pemisahan(data_latih, validasi)
     model_pembanding = {
         "Naive Bayes": buat_model(MultinomialNB(alpha=0.1), pakai_fitur=False),
         "SVM linear": buat_model(LinearSVC(class_weight="balanced", random_state=42), pakai_fitur=False),
         "Regresi logistik": buat_model(pakai_fitur=False),
         "Regresi logistik + 9 fitur": buat_model(),
     }
-    teks = data_uji.text
+    teks = validasi.text
     prediksi = {"Aturan": teks.map(label_aturan).to_numpy()}
     for nama, model in model_pembanding.items():
         model.fit(data_latih.text, data_latih.label)
         prediksi[nama] = model.predict(teks)
 
-    if model_utama is None:
-        model_utama = latih_model(data_latih)
-    skor = model_utama.predict_proba(teks)[:, 1]
-    prediksi[MODEL_UTAMA] = (skor >= AMBANG).astype(int)
-    prediksi[SISTEM] = [keputusan_akhir(komentar, nilai)[0] for komentar, nilai in zip(teks, skor)]
+    prediksi.update(prediksi_utama(model_utama, teks))
     return prediksi
 
 
@@ -58,21 +66,31 @@ def cross_validation(data):
     """Validasi silang hanya pada bagian pengembangan yang sudah dinilai manusia."""
     semua_prediksi = {}
     rincian = []
-    for nomor, (indeks_latih, indeks_validasi) in enumerate(bagi_video(data, "label"), 1):
+    pembagian = bagi_video(data)
+    cakupan = np.zeros(len(data), dtype=int)
+    for nomor, (indeks_latih, indeks_validasi) in enumerate(pembagian, 1):
         data_latih = data.iloc[indeks_latih]
         validasi = data.iloc[indeks_validasi]
-        print(f"Fold {nomor}/5 · {len(validasi)} teks validasi", flush=True)
-        hasil = prediksi_semua(data_latih, validasi)
+        cakupan[indeks_validasi] += 1
+        print(f"Fold {nomor}/{len(pembagian)} · {len(validasi)} teks validasi", flush=True)
+        model = latih_model(data_latih)
+        hasil = prediksi_semua(data_latih, validasi, model)
+        hasil_latih = prediksi_utama(model, data_latih.text)
 
         for nama, prediksi in hasil.items():
             if nama not in semua_prediksi:
                 semua_prediksi[nama] = np.zeros(len(data), dtype=int)
             semua_prediksi[nama][indeks_validasi] = prediksi
             metrik = hitung_metrik(validasi.label, prediksi)
+            if nama in hasil_latih:
+                f1_latih = hitung_metrik(data_latih.label, hasil_latih[nama])["f1"]
+                metrik.update(f1_latih=f1_latih, selisih_f1=f1_latih - metrik["f1"])
             rincian.append(dict(fold=nomor, videos=validasi.video_id.nunique(),
                                 train_size=len(data_latih), test_size=len(validasi),
                                 eval="cv_manual", model=nama, **metrik))
 
+    if not (cakupan == 1).all():
+        raise ValueError("Setiap komentar harus mendapat tepat satu prediksi validasi.")
     # F1 gabungan memakai semua komentar. Rata-rata F1 memberi tiap fold bobot sama.
     per_fold = pd.DataFrame(rincian)
     ringkasan = []
@@ -84,11 +102,33 @@ def cross_validation(data):
     return ringkasan, per_fold
 
 
+def hasil_uji_tersimpan(data_latih):
+    """Notebook hanya menampilkan laporan yang sudah dihitung melalui menu 7."""
+    if not paths.HASIL_MANUAL.exists():
+        return None
+    laporan = pd.read_csv(paths.HASIL_MANUAL)
+    uji = laporan[laporan["eval"] == "human_test"]
+    if uji.empty:
+        return None
+    if not (uji.versi_latih.eq(versi_latih(data_latih)).all()
+            and uji.versi_rancangan.eq(versi_rancangan()).all()
+            and uji.versi_uji.eq(versi_latih(data_uji_manual())).all()):
+        raise ValueError("Data atau rancangan berubah setelah hasil uji dibuka. "
+                         "Gunakan video uji baru untuk penelitian berikutnya.")
+    return uji.set_index("model")
+
+
 def evaluasi_manusia(data_latih):
-    # Tetapkan model sebelum membaca jawaban dari video uji.
+    # Jangan memilih algoritma dengan membandingkan kandidat pada data uji.
+    tersimpan = hasil_uji_tersimpan(data_latih)
+    if tersimpan is not None:
+        return tersimpan.reset_index().to_dict("records")
+    if not paths.MODEL_MANUAL.exists():
+        raise BelumSiap("Tetapkan model manual lewat menu 5 sebelum membuka hasil uji.")
     model = model_penelitian(data_latih)
     jawaban = data_uji_manual()
-    hasil = prediksi_semua(data_latih, jawaban, model_utama=model)
+    periksa_pemisahan(data_latih, jawaban)
+    hasil = prediksi_utama(model, jawaban.text)
     versi_uji = versi_latih(jawaban)
     return [dict(eval="human_test", model=nama, versi_uji=versi_uji,
                  **hitung_metrik(jawaban.label, prediksi))
@@ -106,11 +146,14 @@ def evaluasi(data):
     try:
         ringkasan.extend(evaluasi_manusia(data))
     except BelumSiap as masalah:
+        if paths.HASIL_MANUAL.exists() and pd.read_csv(paths.HASIL_MANUAL)["eval"].eq("human_test").any():
+            raise BelumSiap("Laporan akhir sudah ada. Periksa perubahan pada data uji.") from masalah
         print("Uji akhir belum tersedia.", masalah)
     if not ringkasan:
         raise BelumSiap("Belum ada hasil evaluasi manual yang dapat ditampilkan.")
     hasil = pd.DataFrame(ringkasan).round(4)
     hasil["versi_latih"] = versi_latih(data)
+    hasil["versi_rancangan"] = versi_rancangan()
     return hasil, per_fold
 
 

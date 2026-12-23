@@ -6,9 +6,36 @@ from sklearn.preprocessing import FunctionTransformer, StandardScaler
 from threadpoolctl import threadpool_limits
 
 from data import bagi_video
-from evaluate import hitung_metrik
+from evaluate import MODEL_UTAMA, hitung_metrik, prediksi_utama
 from judol import NAMA_FITUR, feature_matrix
-from train import bobot_video, buat_model
+from train import bobot_video, buat_model, latih_model
+
+
+def kurva_belajar(data, rincian_fold):
+    """Bandingkan jumlah video latih berbeda pada kelompok validasi yang tetap."""
+    penuh = rincian_fold[rincian_fold.model == MODEL_UTAMA].set_index("fold")
+    hasil = []
+    for nomor, (latih, validasi) in enumerate(bagi_video(data), 1):
+        contoh = data.iloc[latih]
+        cek = data.iloc[validasi]
+        video = contoh.video_id.unique()
+        urutan = np.random.default_rng(42 + nomor).permutation(video)
+        for persen in [50, 75, 100]:
+            jumlah = int(np.ceil(len(video) * persen / 100))
+            bagian = contoh[contoh.video_id.isin(urutan[:jumlah])]
+            if bagian.label.nunique() < 2:
+                continue
+            if jumlah == len(video):
+                skor_latih = penuh.at[nomor, "f1_latih"]
+                skor_validasi = penuh.at[nomor, "f1"]
+            else:
+                with threadpool_limits(limits=1):
+                    model = latih_model(bagian)
+                skor_latih = hitung_metrik(bagian.label, prediksi_utama(model, bagian.text)[MODEL_UTAMA])["f1"]
+                skor_validasi = hitung_metrik(cek.label, prediksi_utama(model, cek.text)[MODEL_UTAMA])["f1"]
+            hasil.append({"fold": nomor, "persen_video": persen, "jumlah_video": jumlah,
+                          "komentar": len(bagian), "latih": skor_latih, "validasi": skor_validasi})
+    return pd.DataFrame(hasil)
 
 
 def prediksi_tanpa_fitur(data, dikeluarkan):
@@ -19,7 +46,7 @@ def prediksi_tanpa_fitur(data, dikeluarkan):
         return feature_matrix(teks)[:, dipakai]
 
     prediksi = np.zeros(len(data), dtype=int)
-    for latih, validasi in bagi_video(data, "label"):
+    for latih, validasi in bagi_video(data):
         contoh = data.iloc[latih]
         model = buat_model()
         # Ganti hanya cabang fitur buatan. TF-IDF dan bobot video tetap sama.

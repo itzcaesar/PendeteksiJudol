@@ -31,8 +31,7 @@ def buat_aplikasi(domain, kode, nama, *, pratinjau=False):
         SESSION_COOKIE_SAMESITE="Strict", PERMANENT_SESSION_LIFETIME=timedelta(hours=8),
         MAX_CONTENT_LENGTH=16_384,
     )
-    berkas_model = paths.model_demo()
-    model = joblib.load(berkas_model)
+    model = joblib.load(paths.MODEL_MANUAL) if paths.MODEL_MANUAL.exists() else None
     kunci = Lock()
     batas = {}
 
@@ -78,7 +77,7 @@ def buat_aplikasi(domain, kode, nama, *, pratinjau=False):
 
     @app.get("/")
     def demo():
-        return render_template("demo.html", pratinjau=pratinjau, manual=berkas_model == paths.MODEL_MANUAL)
+        return render_template("demo.html", pratinjau=pratinjau, manual=model is not None)
 
     if pratinjau:
         from dataset_demo import pasang_dataset
@@ -94,6 +93,8 @@ def buat_aplikasi(domain, kode, nama, *, pratinjau=False):
 
     @app.post("/prediksi")
     def prediksi():
+        if model is None:
+            return jsonify(galat="Model belum dilatih dengan label manual."), 503
         pesan = request.get_json(silent=True)
         teks = pesan.get("teks") if isinstance(pesan, dict) else None
         if not isinstance(teks, str) or not teks.strip() or len(teks) > 1500:
