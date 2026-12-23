@@ -16,7 +16,7 @@ def minta_label(teks):
 
 
 def simpan_jawaban(lembar, indeks, jawaban, berkas):
-    # Jawaban kosong mengembalikan komentar ke antrean saat pengguna membatalkan.
+    # Jawaban kosong menandai komentar yang masih perlu dinilai.
     perubahan = lembar.copy()
     perubahan.loc[indeks, ["label", "checked"]] = [jawaban, int(jawaban != "")]
     # Tulis berkas lengkap sebelum mengganti versi sebelumnya.
@@ -27,7 +27,7 @@ def simpan_jawaban(lembar, indeks, jawaban, berkas):
 
 
 def baca_lembar(nama):
-    """Baca empat kolom penilaian yang juga tersedia pada paket VPS."""
+    """Baca dan periksa empat kolom penilaian manual."""
     berkas = paths.DATA / f"{nama}.csv"
     lembar = baca_csv(berkas)
     if (list(lembar.columns) != ["cid", "text", "label", "checked"]

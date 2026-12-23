@@ -36,7 +36,7 @@ def pulihkan_koreksi(komentar):
         pengembangan = komentar[komentar.split == "dev"]
         gabung_koreksi(komentar, baca_penilaian("labeled.csv", pengembangan))
 
-    # Jika ID sama, jawaban di antrean terbaru mendapat prioritas.
+    # Jika ID sama, gunakan penilaian terbaru dari review.csv.
     if (paths.DATA / "review.csv").exists():
         pengembangan = komentar[komentar.split == "dev"]
         gabung_koreksi(komentar, baca_penilaian("review.csv", pengembangan))
@@ -70,9 +70,10 @@ def utama(buat_data_uji=False):
     kolom = ["cid", "video_id", "author", "text", "auto_label", "label", "checked", "split"]
     komentar[kolom].to_csv(paths.DATA / "labeled.csv", index=False, encoding="utf-8-sig")
     print(f"{len(komentar)} komentar berisi teks.")
-    print(f"Pengembangan {len(pengembangan)} teks unik, {pengembangan.auto_label.sum()} positif aturan,"
-          f" {pengembangan.checked.sum()} diperiksa.")
-    print(f"Uji terpisah {len(data_uji)} teks dari {data_uji.video_id.nunique()} video.")
+    print(f"Data pengembangan memuat {len(pengembangan)} komentar unik. "
+          f"Aturan menandai {pengembangan.auto_label.sum()} komentar. "
+          f"Penilai sudah memeriksa {pengembangan.checked.sum()} komentar.")
+    print(f"Data uji memuat {len(data_uji)} komentar dari {data_uji.video_id.nunique()} video.")
     if data_uji.empty:
         print("Gunakan python src/label.py --init-test sebelum anotasi.")
 

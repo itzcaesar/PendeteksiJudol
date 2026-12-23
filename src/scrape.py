@@ -16,7 +16,7 @@ KOLOM = ["video_id", "cid", "author", "text", "votes", "reply", "time"]
 def ambil_id_video(nilai):
     """Terima ID langsung, URL watch, youtu.be, Shorts, atau siaran langsung."""
     nilai = nilai.strip()
-    if re.fullmatch(r"[\w-]+", nilai):
+    if re.fullmatch(r"[A-Za-z0-9_-]{11}", nilai):
         return nilai
     url = urlparse(nilai if "://" in nilai else "https://" + nilai)
     bagian = url.path.strip("/").split("/")
@@ -35,7 +35,7 @@ def ambil_id_video(nilai):
 
 
 def cari_video(pencarian, jumlah):
-    opsi = {"quiet": True, "extract_flat": True}
+    opsi = {"quiet": True, "extract_flat": True, "socket_timeout": 10, "retries": 1}
     with yt_dlp.YoutubeDL(opsi) as pencari:
         hasil = pencari.extract_info(f"ytsearch{jumlah}:{pencarian}", download=False)
     return [video["id"] for video in hasil.get("entries", []) if video and video.get("id")]
@@ -48,6 +48,16 @@ def baca_id(nama_berkas, kolom, *, hanya_uji=False):
     with berkas.open(encoding="utf-8-sig", newline="") as sumber:
         return {baris[kolom] for baris in csv.DictReader(sumber)
                 if not hanya_uji or baris.get("split") == "test"}
+
+
+def komentar_video(pengunduh, video_id, batas):
+    """Baca paling banyak sejumlah komentar terbaru dari satu video."""
+    url = f"https://www.youtube.com/watch?v={video_id}"
+    komentar = pengunduh.get_comments_from_url(url, sort_by=SORT_BY_RECENT)
+    for item in itertools.islice(komentar, batas):
+        baris = {kolom: item.get(kolom, "") for kolom in KOLOM}
+        baris["video_id"] = video_id
+        yield baris
 
 
 def ambil_komentar(daftar_video, batas_komentar):
@@ -66,16 +76,12 @@ def ambil_komentar(daftar_video, batas_komentar):
                 print(f"Lewati {video_id} karena termasuk video uji.")
                 continue
             tambahan = 0
-            url = f"https://www.youtube.com/watch?v={video_id}"
             try:
-                daftar_komentar = pengunduh.get_comments_from_url(url, sort_by=SORT_BY_RECENT)
-                for komentar in itertools.islice(daftar_komentar, batas_komentar):
-                    if komentar["cid"] in id_tersimpan:
+                for baris in komentar_video(pengunduh, video_id, batas_komentar):
+                    if not baris["cid"] or baris["cid"] in id_tersimpan:
                         continue
-                    baris = {kolom: komentar.get(kolom, "") for kolom in KOLOM}
-                    baris["video_id"] = video_id
                     penulis.writerow(baris)
-                    id_tersimpan.add(komentar["cid"])
+                    id_tersimpan.add(baris["cid"])
                     tambahan += 1
             except Exception as galat:
                 print(f"Pengambilan {video_id} terhenti. {galat}")

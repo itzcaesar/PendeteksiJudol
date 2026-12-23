@@ -84,7 +84,7 @@ def data_pengembangan():
 
 
 def bagi_video(data, kolom_label, jumlah_fold=5):
-    """Satu video hanya muncul di satu lipatan validasi."""
+    """Setiap video hanya masuk ke satu fold validasi."""
     daftar_label = data[kolom_label].astype(int)
     if daftar_label.nunique() != 2 or data.video_id.nunique() < jumlah_fold:
         raise ValueError(f"Perlu dua kelas dan minimal {jumlah_fold} video untuk validasi.")

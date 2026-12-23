@@ -6,3 +6,5 @@ matplotlib>=3.11
 yt-dlp>=2026.10.26
 youtube-comment-downloader>=0.1.84
 jupyter
+Flask==3.1.3
+waitress==3.0.2

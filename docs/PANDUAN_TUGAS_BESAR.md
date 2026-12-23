@@ -68,10 +68,10 @@ Istilah teknis yang perlu diingat adalah *text preprocessing* untuk membersihkan
 | [scrape.py](../src/scrape.py) | “Saya memakai yt-dlp untuk mencari ID video dan pengunduh komentar untuk mengambil komentar terbaru. ID komentar yang pernah disimpan dilewati. Sumber yang sudah dicadangkan untuk uji juga dilewati.” |
 | [judol.py](../src/judol.py) | “Saya menormalkan Unicode dengan NFKC, menyatukan rangkaian huruf terpisah dan mengecilkan huruf. Contohnya 𝘿𝙊𝙍𝘼𝟳𝟳 menjadi dora77. Saya tetap menyimpan teks asli agar ciri kapital dan dekorasi tidak hilang.” |
 | [label.py](../src/label.py) dan [data.py](../src/data.py) | “Saya memberi label awal melalui aturan. Ini disebut weak supervision karena label tersebut dapat salah. Saya mengelompokkan komentar menurut video dan memeriksa duplikat dari teks bersih.” |
-| [review.py](../src/review.py) | “Model untuk memilih komentar dilatih pada video lain. Saya prioritaskan ketidaksepakatan, skor 0,2–0,8, positif yang disepakati, dan sisanya dipilih acak dari label negatif.” |
+| [review.py](../src/review.py) | “Saya mendahulukan komentar yang dinilai berbeda oleh model dan aturan. Berikutnya saya pilih komentar dengan skor 0,2–0,8 dan komentar yang ditandai oleh keduanya. Sisanya dipilih secara acak dari kelompok negatif.” |
 | [nilai.py](../src/nilai.py) | “Pemeriksa melihat teks tanpa label otomatis atau skor. Jawaban pengembangan dan uji disimpan terpisah.” |
 | [train.py](../src/train.py) | “Saya melatih regresi logistik dengan fitur teks dan sembilan ciri tambahan. Saya menyeimbangkan dua kelas dan membagi pengaruh komentar positif antarvideo. Model tersimpan memakai seluruh bagian pengembangan.” |
-| [evaluate.py](../src/evaluate.py) | “Saya mengukur kesesuaian terhadap aturan dengan membagi video pengembangan dalam lima lipatan. Pengujian menggunakan label manusia adalah eksperimen terpisah yang menunggu penilaian selesai.” |
+| [evaluate.py](../src/evaluate.py) | “Saya mengukur kesesuaian terhadap aturan dengan membagi video pengembangan dalam lima fold. Pengujian menggunakan label manusia adalah eksperimen terpisah yang menunggu penilaian selesai.” |
 | [pipeline.ipynb](../pipeline.ipynb) dan [jelaskan.py](../src/jelaskan.py) | “Notebook menampilkan distribusi, korelasi, grafik dan prediksi. Skrip demo memperlihatkan perhitungan satu keputusan.” |
 
 ### Mengapa jumlah komentar terus berubah?
@@ -83,7 +83,7 @@ Istilah teknis yang perlu diingat adalah *text preprocessing* untuk membersihkan
 | Teks unik persis | 10.659 | Sebanyak 474 pengulangan dihapus. |
 | Teks unik setelah normalisasi | 10.617 | Ada 42 variasi tambahan yang menjadi setara setelah normalisasi. |
 | Pengembangan | 8.465 | Berasal dari 41 video. Ada 36 label positif otomatis dan 8.429 negatif. |
-| Uji manusia | 2.152 | Berasal dari 10 video. Hasil penilaian belum tersedia. |
+| Data uji | 2.152 | Berasal dari 10 video. Hasil penilaian belum tersedia. |
 
 Kolom `auto_label` menyimpan label aturan. `label` menyimpan target pelatihan yang dapat dikoreksi. `checked=1` menandakan pemeriksaan selesai. `split` menunjukkan peran video. Jika teks bersih yang sama muncul pada kedua kelompok video, sistem hanya mempertahankannya di bagian uji.
 
@@ -102,7 +102,7 @@ Kolom `auto_label` menyimpan label aturan. `label` menyimpan target pelatihan ya
 2. **TF-IDF kata** memakai satu kata dan pasangan kata berurutan. Dari “slot gacor” muncul `slot`, `gacor`, dan `slot gacor` jika memenuhi syarat kosakata.
 3. **Sembilan fitur buatan** menangkap pola yang dipilih oleh pembuat sistem. Beberapa dihitung pada teks asli agar kapital dan dekorasi tetap terlihat.
 
-TF mengukur frekuensi dalam komentar. IDF mengurangi pengaruh potongan yang umum di banyak komentar. `sublinear_tf=True` memakai `1 + ln(jumlah)` untuk kemunculan positif agar pengulangan tidak mendominasi. `min_df=2` mensyaratkan kemunculan pada minimal dua dokumen latih. Kosakata, IDF, dan skala fitur dipelajari ulang dalam setiap lipatan pelatihan.
+TF mengukur frekuensi dalam komentar. IDF mengurangi pengaruh potongan yang umum di banyak komentar. `sublinear_tf=True` memakai `1 + ln(jumlah)` untuk kemunculan positif agar pengulangan tidak mendominasi. `min_df=2` mensyaratkan kemunculan pada minimal dua dokumen latih. Kosakata, IDF, dan skala fitur dipelajari ulang dalam setiap fold pelatihan.
 
 | Nama fitur | Nilai yang diukur | Polanya juga digunakan aturan? |
 | --- | --- | --- |
@@ -124,13 +124,13 @@ Penggantian angka seperti `4 → a` dilakukan saat memeriksa kata kunci dan kont
 ### Dua jenis bobot
 
 - `class_weight="balanced"` membuat kesalahan pada kelas yang jarang lebih berpengaruh selama pelatihan.
-- Pada data pengembangan, 36 positif tersebar di enam video dengan jumlah 17, 12, 4, 1, 1, 1. Bobot tambahan memberi masing-masing video total bobot positif `36/6 = 6`. Pada video dengan 17 positif, satu komentar memperoleh `6/17`. Pada video dengan satu positif, komentar tersebut mendapat 6. Bobot negatif tambahan tetap 1. Hitungan diulangi hanya dari bagian latih setiap lipatan.
+- Pada data pengembangan, 36 positif tersebar di enam video dengan jumlah 17, 12, 4, 1, 1, 1. Bobot tambahan memberi masing-masing video total bobot positif `36/6 = 6`. Pada video dengan 17 positif, satu komentar memperoleh `6/17`. Pada video dengan satu positif, komentar tersebut mendapat 6. Bobot negatif tambahan tetap 1. Hitungan diulangi hanya dari bagian latih setiap fold.
 
 Ini mengurangi dominasi satu sumber tetapi memperbesar pengaruh satu label keliru di video yang jarang muncul. Karena itu perbandingan tanpa bobot video tetap disediakan.
 
 ## 5. Menjelaskan hasil evaluasi
 
-Lima lipatan pengembangan masing-masing memuat 12, 1, 2, 4 dan 17 positif otomatis. Pada tiap putaran, empat lipatan dipakai untuk belajar dan satu untuk menguji. **Tabel menggunakan acuan aturan**, termasuk untuk membandingkan metode yang mungkin mengandalkan ciri yang sama dengan aturan.
+Lima fold pengembangan masing-masing memuat 12, 1, 2, 4 dan 17 positif otomatis. Pada tiap putaran, empat fold dipakai untuk belajar dan satu untuk menguji. **Tabel menggunakan acuan aturan**, termasuk untuk membandingkan metode yang mungkin mengandalkan ciri yang sama dengan aturan.
 
 | Metode | Presisi | Recall | F1 gabungan | Rata-rata F1 |
 | --- | ---: | ---: | ---: | ---: |
@@ -156,7 +156,7 @@ Ketiga metode teks tidak menemukan satu pun positif saat video dipisahkan. Naive
 - Presisi menjawab “Dari semua yang ditandai model, berapa yang juga ditandai aturan?” Hasilnya `36/(36+2) = 94,74%`.
 - Recall menjawab “Dari semua yang ditandai aturan, berapa yang ditemukan model?” Hasilnya `36/(36+0) = 100%`.
 - F1 gabungan adalah rata-rata harmonik presisi dan recall dari prediksi gabungan. Hasilnya `2TP/(2TP+FP+FN) = 72/74 ≈ 0,9730`.
-- Rata-rata F1 menghitung F1 tiap lipatan lebih dulu, lalu memberi tiap lipatan bobot sama. Hasilnya 0,9600 dengan simpangan baku 0,0800. Jumlah positif per lipatan sangat berbeda sehingga hasil dua cara menghitung F1 bisa berbeda.
+- Rata-rata F1 menghitung F1 tiap fold lebih dulu, lalu memberi tiap fold bobot sama. Hasilnya 0,9600 dengan simpangan baku 0,0800. Jumlah positif per fold sangat berbeda sehingga hasil dua cara menghitung F1 bisa berbeda.
 
 ## 6. Latihan tanya jawab di kelas
 
@@ -165,16 +165,16 @@ Tutup kolom jawaban lalu coba jelaskan dengan bahasamu sendiri.
 | Pertanyaan | Contoh jawaban singkat |
 | --- | --- |
 | Mengapa memakai ML kalau aturan mendapat 1,000? | Aturan membuat kunci jawabannya sendiri. Keunggulan ML terhadap aturan baru dapat dinilai melalui label independen. |
-| Mengapa tidak memakai akurasi saja? | Selalu menjawab 0 pada pengembangan memberi akurasi sekitar 99,57% tetapi melewatkan seluruh 36 positif aturan. |
-| Apakah skor 0,9730 berarti sistem 97,3% akurat? | Itu F1 kelas positif terhadap aturan. Akurasi dan kinerja terhadap manusia adalah ukuran berbeda. |
+| Mengapa tidak memakai akurasi saja? | Selalu menjawab 0 pada pengembangan memberi akurasi sekitar 99,57% tetapi melewatkan seluruh 36 komentar yang ditandai oleh aturan. |
+| Apakah skor 0,9730 berarti sistem 97,3% akurat? | Itu F1 kelas positif terhadap aturan. Akurasi dan kesesuaian dengan penilaian manual adalah ukuran berbeda. |
 | Mengapa hasil lama 0,9523 berubah? | Aturan, pembersihan, data latih, pembagian berdasarkan video dan cara menghitung ringkasan telah berubah. Saya tidak menyimpulkan adanya peningkatan dari dua angka itu. |
 | Mengapa pembobotan dan aturan konteks memberi nilai yang sama? | Pada data pengembangan ini tidak ada kenaikan F1. Saya tetap menunjukkan hasil pembanding dan contoh buatan yang memperlihatkan perubahan keputusan. |
 | Apa bedanya korelasi, bobot, dan kontribusi? | Korelasi mengukur hubungan satu fitur dengan label. Bobot dipelajari bersama fitur lain. Kontribusi satu komentar adalah nilai fitur setelah pemrosesan dikali bobot. |
 | Mengapa ambang 0,5? | Ini titik awal klasifikasi biner. Untuk mengubahnya saya perlu data validasi pengembangan dan pertimbangan biaya salah tanda serta kasus terlewat. |
 | Apakah masih ada risiko kebocoran atau bias? | Video dan teks bersih dipisahkan untuk model baru. Namun data pernah dianalisis dalam versi lama. Merek serupa juga bisa muncul pada beberapa video. Saya masih memerlukan pengujian pada video baru. |
-| Mengapa 300 komentar tidak langsung jadi tes? | Pemilihan sengaja mengutamakan kasus tertentu. Antrean ini membantu memperbaiki sistem, sedangkan 2.152 teks dari video terpisah disediakan untuk pengujian. |
-| Kapan hasil uji manusia muncul? | Setelah semua baris uji diperiksa, minimal 20 teks, dan dua kelas tersedia di uji serta pengembangan. Hasilnya dihitung ulang dengan evaluate.py. |
+| Mengapa 300 komentar itu tidak dijadikan data uji? | Saya memilihnya untuk memeriksa label yang berpotensi keliru. Untuk pengujian, saya menyisihkan 2.152 komentar dari 10 video lain. |
+| Kapan hasil evaluasi dengan label manual tersedia? | Setelah semua baris uji diperiksa, minimal 20 teks, dan dua kelas tersedia di uji serta pengembangan. Hasilnya dihitung ulang dengan evaluate.py. |
 | Apakah jumlah 20 menjamin hasil terpercaya? | Itu hanya syarat program. Saya tetap perlu melaporkan banyaknya positif dan negatif. Jika hanya ada satu positif, satu keputusan dapat mengubah recall dari 0 menjadi 100%. |
 | Apa perbaikan berikutnya? | Selesaikan anotasi, bandingkan sistem dan aturan terhadap penilaian manusia, lalu kumpulkan video baru dengan variasi merek dan konteks yang lebih luas. |
 
-**Uji kesiapan** — Dalam dua menit, jelaskan mengapa dua skor model yang berbeda bisa dibalik oleh aturan konteks, dari mana angka 72/74 berasal, dan mengapa pengujian manusia tetap diperlukan.
+**Uji kesiapan** · Dalam dua menit, jelaskan mengapa dua skor model yang berbeda bisa dibalik oleh aturan konteks, dari mana angka 72/74 berasal, dan mengapa pengujian manusia tetap diperlukan.

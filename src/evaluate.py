@@ -78,12 +78,12 @@ def evaluasi_manusia(data_latih):
         return []
     _, data_uji = pisahkan_data(baca_csv("labeled.csv"))
     jawaban = baca_penilaian("test.csv", data_uji, lengkap=True)
-    print(f"Penilaian manusia {len(jawaban)}/{len(data_uji)} komentar.")
+    print(f"Sudah dinilai secara manual: {len(jawaban)} dari {len(data_uji)} komentar uji.")
     if len(jawaban) < len(data_uji) or len(jawaban) < 20:
-        print("Evaluasi manusia menunggu seluruh jawaban, minimal 20 komentar.")
+        print("Penilaian belum lengkap. Semua komentar uji perlu dinilai, jumlahnya minimal 20.")
         return []
     if jawaban.label.nunique() < 2 or data_latih.label.nunique() < 2:
-        print("Evaluasi manusia memerlukan dua kelas pada data latih dan data uji.")
+        print("Data latih dan data uji masing-masing harus memuat kedua kelas (0 dan 1).")
         return []
 
     hasil = prediksi_semua(data_latih, jawaban, "label")
@@ -98,7 +98,7 @@ def evaluasi(data):
 
 
 if __name__ == "__main__":
-    print("Cross-validation mengukur kesesuaian dengan label aturan.")
+    print("Cross-validation membandingkan prediksi dengan label otomatis dari aturan.")
     hasil, per_fold = evaluasi(data_pengembangan())
     paths.ARTIFACTS.mkdir(exist_ok=True)
     per_fold.to_csv(paths.FOLDS, index=False)

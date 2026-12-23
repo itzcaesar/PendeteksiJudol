@@ -1,11 +1,11 @@
-"""Pelabelan manual di browser lokal. Server hanya membuka satu antrean."""
+"""Buka satu daftar komentar di browser untuk dinilai secara manual."""
 from hashlib import sha256
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
-from pathlib import Path
 from threading import Lock
 import webbrowser
 
+import paths
 from nilai import buka_antrean
 
 
@@ -40,7 +40,7 @@ class Sesi:
                 or not set(self.jawaban.values()).issubset({"0", "1"})
                 or not set(self.riwayat).issubset(terisi)
                 or len(set(self.riwayat)) != len(self.riwayat)):
-            raise ValueError(f"Isi {self.draf.name} tidak cocok dengan antrean.")
+            raise ValueError(f"Isi {self.draf.name} tidak cocok dengan daftar komentar.")
 
     def berikutnya(self):
         ditunda = set(self.dilewati)
@@ -95,7 +95,7 @@ class Sesi:
 
     def lakukan(self, aksi, langkah):
         if langkah != self.langkah:
-            raise ValueError("Antrean sudah berubah. Muat ulang halaman sebelum melanjutkan.")
+            raise ValueError("Daftar komentar sudah berubah. Muat ulang halaman untuk melanjutkan.")
         if aksi == "keluar":
             self.periksa_versi()
             return
@@ -141,14 +141,17 @@ class Halaman(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(isi)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Security-Policy",
-                         "default-src 'none'; connect-src 'self'; style-src 'unsafe-inline'; "
-                         "script-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'")
+                         "default-src 'none'; connect-src 'self'; style-src 'self' 'unsafe-inline'; "
+                         "script-src 'self'; frame-ancestors 'none'; base-uri 'none'")
         self.end_headers()
         self.wfile.write(isi)
 
     def do_GET(self):
         if self.path == "/":
-            self.kirim(Path(__file__).with_name("anotasi.html").read_bytes(), tipe="text/html")
+            self.kirim((paths.WEB / "anotasi.html").read_bytes(), tipe="text/html")
+        elif self.path in ("/static/anotasi.css", "/static/anotasi.js"):
+            tipe = "text/css" if self.path.endswith(".css") else "text/javascript"
+            self.kirim((paths.WEB / self.path[1:]).read_bytes(), tipe=tipe)
         elif self.path == "/antrean" and self.headers.get("Host") == self.server.alamat:
             with self.server.kunci:
                 self.kirim(self.server.sesi.tampilan())
@@ -189,7 +192,7 @@ def buka(nama="review", *, buka_browser=True):
         server.alamat = f"127.0.0.1:{server.server_port}"
         url = "http://" + server.alamat
         print(f"Pelabelan {sesi.jenis} · {url}", flush=True)
-        print("Biarkan terminal terbuka. Pilih Simpan draf & keluar atau Terapkan label di browser.")
+        print("Biarkan terminal terbuka. Di browser, pilih Simpan draf & keluar atau Simpan label ke CSV.")
         if buka_browser:
             webbrowser.open(url)
         server.serve_forever()
@@ -199,7 +202,7 @@ if __name__ == "__main__":
     try:
         buka()
     except (ValueError, OSError, KeyError) as masalah:
-        print(f"Antrean tidak dapat dibuka. Periksa menu 2 dan 3.\n{masalah}")
+        print(f"Daftar komentar tidak bisa dibuka. Periksa menu 2 dan 3.\n{masalah}")
         raise SystemExit(1)
     except KeyboardInterrupt:
         print("Sesi dihentikan.")

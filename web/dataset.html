@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scraping &amp; Dataset · Pendeteksi Judol</title>
+<link rel="stylesheet" href="/static/dataset.css">
+<link rel="stylesheet" href="/static/tampilan.css">
+</head>
+<body>
+{% include "navigasi.html" %}
+<main>
+<h1>Dari komentar ke dataset</h1>
+<p class="intro">Ambil komentar YouTube, lalu bandingkan tulisan asli dengan hasil normalisasi. Pilih <b>Dataset tugas besar</b> untuk melihat cara data di notebook disiapkan.</p>
+<nav aria-label="Pilih sumber data">
+<button id="tabAmbil" aria-pressed="true">Scraping YouTube</button>
+<button id="tabProyek" aria-pressed="false">Dataset tugas besar</button>
+</nav>
+<section id="ambil">
+<form id="form">
+<div class="bidang">
+<label class="jenis">Cari berdasarkan<select id="jenis"><option value="url">Tautan video</option><option value="kata">Kata kunci</option></select></label>
+<div class="sumber"><label id="labelSumber" for="sumber">Tautan atau ID YouTube</label>
+<input id="sumber" placeholder="https://youtu.be/…" required maxlength="500" autocomplete="off">
+<button type="button" id="pakai">Pakai video contoh</button></div>
+<label>Jumlah video<input id="video" type="number" min="1" max="3" required value="1" disabled></label>
+<label>Batas per video<input id="batas" type="number" min="1" max="100" required value="20"></label>
+</div>
+<small id="petunjuk">Masukkan tautan atau pilih video contoh. Kamu bisa mengambil hingga 100 komentar terbaru per video.</small>
+<div class="baris"><div class="aksi">
+<button class="utama" id="mulai">Ambil komentar</button>
+<button type="button" id="contoh">Contoh offline</button>
+</div><button type="button" id="tersimpan">Lihat hasil tersimpan</button></div>
+<small>Komentar baru disimpan terpisah dari data tugas besar. Video uji otomatis dilewati. Tanpa internet, kamu bisa berlatih dengan contoh buatan.</small>
+</form>
+<p id="pesan" role="status"></p>
+<section id="hasil" hidden>
+<div class="baris"><h2 id="judul"></h2>
+<div class="aksi"><a id="mentah" download>↓ CSV mentah</a><a id="unik" download>↓ CSV bersih</a></div></div>
+<div class="angka">
+<div><strong id="awal"></strong><span>Komentar mentah</span></div>
+<div><strong id="jumlah"></strong><span>Teks unik</span></div>
+<div><strong class="positif" id="positif"></strong><span>Ditandai oleh aturan</span></div>
+</div>
+<p id="alur" class="alur"></p>
+<p id="lokasi"></p>
+<div class="scroll" tabindex="0" role="region" aria-label="Perbandingan teks asli dan hasil normalisasi"><table>
+<thead><tr><th>Teks asli</th><th>Setelah <code>clean()</code></th><th>auto_label</th></tr></thead>
+<tbody id="baris"></tbody></table></div>
+<details open><summary>Mengapa teks asli tetap disimpan?</summary>
+<p>Contohnya, <b>𝘿𝙊𝙍𝘼𝟳𝟳</b> menjadi <code>dora77</code>. TF-IDF membaca teks bersih, sedangkan fitur seperti <code>fancy</code> dan <code>caps_ratio</code> memerlukan bentuk asli. Saat membandingkan duplikat, spasi berlebih juga dirapikan.</p>
+<p><code>auto_label</code> adalah label awal dari aturan. Angka 1 berarti terindikasi promosi, 0 berarti tidak ditandai. Manusia masih perlu memeriksa hasilnya. Lihat <a href="/belajar#sel-7">penjelasan fitur di sel 7</a>.</p></details>
+</section>
+<details><summary>Apa yang dilakukan kode scraping?</summary>
+<dl><dt>1 · Menentukan sumber</dt><dd><code>yt-dlp</code> mencari ID video dari kata kunci. Jika kamu memasukkan tautan, <code>ambil_id_video()</code> membaca ID langsung. Video tidak diunduh.</dd>
+<dt>2 · Mengambil komentar</dt><dd><code>youtube-comment-downloader</code> membaca komentar publik dari yang terbaru. Video dengan komentar nonaktif bisa menghasilkan nol baris. Sampel terbaru belum tentu mewakili semua komentar.</dd>
+<dt>3 · Menyimpan data mentah</dt><dd><code>video_id</code> menunjukkan sumber video. <code>cid</code> adalah ID komentar. <code>text</code> memuat tulisan asli. Demo melewati ID yang sudah ada dan tidak menyimpan nama akun penulis.</dd>
+<dt>4 · Membersihkan dan memberi label awal</dt><dd>CSV bersih mengeluarkan teks kosong dan duplikat, lalu menambahkan kolom <code>clean</code> dan <code>auto_label</code>. Mengambil komentar tidak langsung melatih model.</dd></dl></details>
+<details><summary>Bagaimana menjelaskannya saat presentasi?</summary>
+<p>“Saya memilih video lewat tautan atau kata kunci, lalu mengambil komentar terbaru dengan batas per video. Saya menyimpan ID komentar agar komentar yang sama tidak diambil dua kali. Selanjutnya saya menyaring teks kosong dan tulisan yang setara. Label dari aturan masih bersifat sementara.”</p></details>
+</section>
+<section id="proyek" class="panel" hidden>
+<div class="kecil">Dataset asli · Sel 3–4</div>
+<h2>Berapa komentar yang dipakai?</h2>
+<p id="tunggu">Membaca data proyek…</p>
+<div id="statistik" hidden><ol id="tahap"></ol>
+<h3>Pembagian teks unik</h3>
+<div class="pembagian">
+<div><strong id="nLatih"></strong><span>Pengembangan</span></div>
+<div><strong id="nUji"></strong><span>Data uji</span></div>
+</div>
+<div class="batang" aria-hidden="true"><div id="bagianLatih"></div></div>
+<p style="margin:12px 0 24px" id="bagi"></p>
+<h3>Mengapa dipisah per video?</h3>
+<p>Komentar dari satu video bisa memiliki gaya yang mirip. Jika sebagian masuk pelatihan dan sebagian masuk pengujian, model bisa terlihat lebih baik karena sudah mengenali pola dari video yang sama. Risiko ini disebut <i>data leakage</i>.</p>
+<details><summary>Cara menjelaskan angka ini</summary><p id="naskah"></p></details>
+<nav><a href="/belajar#sel-4">Buka penjelasan sel 4 →</a><a href="/belajar#sel-9">Pelajari 5-fold cross-validation →</a></nav>
+</div></section>
+<footer>Pelajari <a href="/belajar#sel-3">sumber data dan pembagian video di sel 3</a>.</footer>
+</main>
+<script src="/static/dataset.js"></script>
+</body>
+</html>

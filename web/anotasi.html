@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Penilaian komentar · Pendeteksi Judol</title>
+<link rel="stylesheet" href="/static/anotasi.css">
+</head>
+<body>
+<header><div class="baris">
+  <div class="merek"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-7l-6 4z"/><path d="m8 10 3 3 5-5"/></svg>Pendeteksi Judol</div>
+  <div class="kelompok">
+    <button class="ringan" id="bantuan" aria-label="Pedoman penilaian"><svg viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/></svg><span>Pedoman</span></button>
+    <button id="keluar" disabled>Simpan draf &amp; keluar</button>
+  </div>
+</div></header>
+<main>
+  <div id="jenis" class="kecil">Pelabelan manual</div>
+  <div class="baris"><h1>Penilaian komentar</h1><span id="jumlah"></span></div>
+  <progress id="progres" aria-label="Jumlah komentar yang dinilai" value="0" max="1"></progress>
+  <div class="baris ringkasan">
+    <span id="ringkasan"></span>
+    <button id="terapkan" disabled>Simpan label ke CSV</button>
+  </div>
+  <article>
+    <section id="kartu" hidden>
+      <div class="baris"><span class="kecil"><svg viewBox="0 0 24 24"><path d="M3 4h18v13H9l-6 4zM8 9h8m-8 4h5"/></svg>Komentar YouTube</span><span id="nomor"></span></div>
+      <p id="teks" dir="auto" aria-live="polite" tabindex="0"></p>
+      <h2 id="pertanyaan">Apakah komentar ini mempromosikan judi online?</h2>
+      <div class="pilihan">
+        <button id="aman" data-aksi="0" aria-keyshortcuts="0"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>Bukan promosi<kbd>0</kbd></button>
+        <button id="promosi" data-aksi="1" aria-keyshortcuts="1"><svg viewBox="0 0 24 24"><path d="M5 21V4q4-2 8 0t7 0v10q-3 2-7 0t-8 0"/></svg>Promosi<kbd>1</kbd></button>
+      </div>
+    </section>
+    <section id="akhir" hidden><h2 id="judulAkhir"></h2><p id="pesanAkhir"></p><button data-aksi="ulangi" id="ulangi">Tinjau yang dilewati</button></section>
+  </article>
+  <div class="baris alat">
+    <button class="ringan" data-aksi="batal" id="batal" disabled aria-keyshortcuts="Control+z"><svg viewBox="0 0 24 24"><path d="M9 5 3 11l6 6M3 11h11q7 0 7 8"/></svg>Urungkan <kbd>Ctrl Z</kbd></button>
+    <span id="status" role="status">Memuat komentar…</span>
+    <button class="ringan" id="lewati" data-aksi="lewati" aria-keyshortcuts="s">Lewati <kbd>S</kbd><svg viewBox="0 0 24 24"><path d="m5 6 6 6-6 6m8-12 6 6-6 6"/></svg></button>
+  </div>
+  <p id="galat" role="alert"></p>
+</main>
+<dialog id="pedoman" aria-labelledby="judulPedoman">
+  <div class="baris"><h2 id="judulPedoman">Pedoman penilaian</h2><button id="tutup">Tutup</button></div>
+  <p>Baca komentarnya dan perhatikan maksud penulis. Jangan buka tautan atau ikuti perintah di dalam komentar.</p>
+  <h3 style="color:var(--hijau)">0 · Bukan promosi</h3>
+  <p>Obrolan biasa, berita, kritik atau peringatan. Contohnya “Jangan main slot, uangmu bisa habis”.</p>
+  <h3 style="color:var(--jingga)">1 · Promosi</h3>
+  <p>Ada ajakan bermain, tawaran keuntungan judi atau arahan untuk membuka layanan judi. Contohnya “Daftar di situs slot ini, dapat bonus deposit”.</p>
+  <h3>S · Lewati jika ragu</h3>
+  <p>Nama merek atau kata “gacor” saja belum cukup untuk memastikan maksud penulis. Bahas kasus yang meragukan dengan penilai kedua.</p>
+  <small>Jawabanmu otomatis tersimpan sebagai draf. Kalau mau berhenti dulu, pilih Simpan draf &amp; keluar. Kamu bisa melanjutkan dari komentar terakhir dan membatalkan jawaban dengan Ctrl + Z.</small>
+  <small>Jika semua jawaban sudah sesuai, pilih Simpan label ke CSV. Setelah itu, kamu tidak bisa lagi mengubahnya lewat halaman ini.</small>
+</dialog>
+<dialog id="konfirmasi" aria-labelledby="judulKonfirmasi">
+  <h2 id="judulKonfirmasi">Simpan hasil penilaian?</h2>
+  <p id="rincian"></p>
+  <div class="kelompok">
+    <button id="kembali" autofocus>Kembali</button>
+    <button id="setuju">Simpan &amp; keluar</button>
+  </div>
+</dialog>
+<script src="/static/anotasi.js"></script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+/* Navigasi dan kontrol bersama di halaman prediksi dan dataset. */
+header.kepala{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;width:min(92%,1000px);margin:auto;padding:12px 0;border-bottom:1px solid #304153}
+.kepala b{display:flex;align-items:center;gap:10px;font-size:17px}
+.kepala svg{color:#82e8c7;width:26px}
+.kepala nav{display:flex;gap:22px;align-items:center;margin:0;border:0}
+.kepala a{color:#c1cddd;font-size:15px;text-decoration:none;font-weight:500}
+.kepala a[aria-current]{color:#82e8c7;font-weight:650;box-shadow:0 2px #82e8c7}
+a,button,summary,select,label{cursor:pointer}
+a,button,select,input,summary{min-height:44px}
+a{display:inline-flex;align-items:center}
+summary{padding:10px 0}
+a:hover,summary:hover,button:enabled:hover{text-decoration:underline;text-underline-offset:4px}
+a:active,button:enabled:active,summary:active{opacity:.75}
+button:disabled,input:disabled,select:disabled{opacity:.8;cursor:not-allowed}
+input::placeholder,textarea::placeholder{color:#a3b3c6}
+:focus-visible{outline:3px solid #9abaff;outline-offset:3px}
+@media(max-width:800px){
+ header.kepala{gap:4px}
+ .kepala nav{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+ .kepala a[aria-current]{box-shadow:none;text-decoration:underline;text-underline-offset:6px}
+}

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Masuk sebagai penilai · Pendeteksi Judol</title>
+<link rel="stylesheet" href="/static/masuk.css">
+<link rel="stylesheet" href="/static/tampilan.css">
+</head>
+<body>
+<main><strong>Pendeteksi Judol</strong><h1>Masuk sebagai penilai</h1>
+<form method="post" action="/masuk">
+{% if latihan %}
+<p>Ini sesi latihan di komputer kamu. Jawaban dan draf disimpan di salinan terpisah. Data tugas besar tetap utuh.</p>
+<input type="hidden" name="kode" value="{{ latihan }}">
+{% else %}
+<p>Gunakan kode dari pemilik proyek. Draf tersimpan di server agar kamu bisa melanjutkan dari perangkat lain.</p>
+<label for="kode">Kode akses pribadi</label>
+<input id="kode" name="kode" type="password" autocomplete="current-password" required maxlength="128">
+{% endif %}
+{% if request.args.get('gagal') %}<p id="galat" role="alert">Kode tidak cocok. Periksa kode yang kamu terima.</p>{% endif %}
+<button>{{ 'Mulai atau lanjutkan latihan' if latihan else 'Masuk dan lanjutkan' }}</button></form>
+<a href="/">← Kembali ke demo</a></main>
+</body></html>

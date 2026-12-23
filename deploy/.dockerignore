@@ -1,7 +1,0 @@
-*
-!requirements.txt
-!src/
-!src/*.py
-!src/*.html
-!artifacts/
-!artifacts/model.joblib

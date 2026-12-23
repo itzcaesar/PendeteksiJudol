@@ -1,0 +1,24 @@
+*{box-sizing:border-box}
+:root{color-scheme:dark;--teal:#82e8c7;--garis:#303e4e;--abu:#b4c4d5}
+body{margin:0;background:#0d141d;color:#f3f7fb;font:16px/1.65 "Segoe UI",sans-serif}
+main{max-width:790px;width:92%;margin:auto}
+.baris{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+a{font-size:14px;color:var(--abu);text-underline-offset:4px}
+main{padding:clamp(25px,6vh,68px) 0}
+.kecil{font-size:14px;font-weight:650;color:var(--teal)}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.18;letter-spacing:-1.3px;margin:8px 0}
+p{color:var(--abu);margin:8px 0 20px}form,section{background:#16212d;padding:clamp(16px,4vw,28px);border:1px solid var(--garis);border-radius:16px}
+label{font-weight:600}small,output{color:var(--abu);font-size:14px}
+textarea{margin:12px 0;padding:16px;width:100%;border-radius:10px;background:#0e1620;border:1px solid #425364;font:inherit;resize:vertical;min-height:126px}
+button{cursor:pointer;border-radius:9px;padding:10px 16px;background:var(--teal);color:#09241f;border:none;font:650 16px "Segoe UI",sans-serif}
+button:disabled{opacity:.6}button:hover{filter:brightness(1.1)}:focus-visible{outline:3px solid #9abaff;outline-offset:3px}
+.contoh{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.contoh button{color:#deebf8;border:1px solid #435568;padding:8px 12px;background:#1e2e40;font-size:14px;font-weight:500}
+section{margin-top:18px}h2{margin:0;color:var(--teal);font-size:25px}
+#galat,.tanda{color:#ffc291}#galat:empty{display:none}
+#angka{font-variant-numeric:tabular-nums;color:#e0eaf7;font-size:15px}footer{font-size:14px;margin-top:22px;color:var(--abu)}
+@media(max-width:540px){ #periksa{width:100%}.contoh{gap:6px}.contoh button{padding:7px 9px}.contoh small{width:100%} }
+.contoh button[aria-pressed=true]{border-color:var(--teal);text-decoration:underline}
+section{border-radius:0;background:transparent;border:0;border-left:3px solid var(--teal);padding:0 0 0 18px}
+section:has(.tanda){border-color:#ffc291}
+#angka{font-weight:600}

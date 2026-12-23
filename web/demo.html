@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pendeteksi Judol · Demo komentar YouTube</title>
+<link rel="stylesheet" href="/static/demo.css">
+<link rel="stylesheet" href="/static/tampilan.css">
+</head>
+<body>
+{% include "navigasi.html" %}
+<main>
+<h1>Periksa komentar YouTube</h1>
+<p>Apakah komentarnya mengajak orang berjudi atau justru memperingatkan mereka? Pilih contoh <b>Larangan</b> untuk melihat kapan aturan konteks mengubah prediksi model.</p>
+<form id="demo">
+<div class="baris"><label for="teks">Teks komentar</label><output id="panjang">0 / 1.500</output></div>
+<textarea id="teks" required maxlength="1500" rows="4" placeholder="Tulis komentar tanpa informasi pribadi…" autocomplete="off"></textarea>
+<div class="baris">
+<div class="contoh"><small>Contoh</small><button type="button">Obrolan</button><button type="button">Larangan</button><button type="button">Ajakan</button></div>
+<button id="periksa">Periksa komentar</button></div>
+</form>
+<p id="galat" role="alert"></p>
+<section id="hasil" aria-live="polite" hidden>
+<div class="kecil">Keputusan akhir</div><h2 id="kelas"></h2>
+<p id="alasan"></p><div id="angka"></div>
+<small>Skor 0,5 atau lebih memberi kelas model 1. Aturan konteks dapat mengubah keputusan akhir. Skor belum dikalibrasi sebagai peluang nyata.</small>
+</section>
+<footer>Aplikasi memproses teks di server tanpa menyimpannya sebagai data latih. Hasil ini hanya indikasi. Periksa konteks komentar sebelum mengambil tindakan.</footer>
+</main>
+<script src="/static/demo.js"></script>
+</body>
+</html>

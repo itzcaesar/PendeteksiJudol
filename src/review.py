@@ -32,18 +32,18 @@ def pilih_komentar(data, daftar_skor, jumlah):
     sisa = sisa.drop(ragu.index)
     positif = sisa[sisa.auto_label == 1]
     negatif = sisa[sisa.auto_label == 0].sample(frac=1, random_state=42)
-    antrean = pd.concat([
+    pilihan = pd.concat([
         berbeda.assign(alasan="berbeda"),
         ragu.assign(alasan="ragu"),
         positif.assign(alasan="positif"),
         negatif.assign(alasan="acak"),
     ])
-    return antrean.head(jumlah)
+    return pilihan.head(jumlah)
 
 
-def periksa_antrean(ganti):
+def periksa_daftar_lama(ganti):
     if (paths.DATA / "review.draf.json").exists():
-        raise ValueError("Ada draf penilaian. Lanjutkan lewat menu 4 dan terapkan label dahulu.")
+        raise ValueError("Masih ada draf. Buka menu 4, lalu pilih Simpan label ke CSV.")
     if not (paths.DATA / "review.csv").exists():
         return
     if not ganti:
@@ -64,7 +64,7 @@ def periksa_antrean(ganti):
 def baca_argumen(argumen=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("jumlah", nargs="?", type=int, default=300, help="jumlah maksimum komentar")
-    parser.add_argument("--force", action="store_true", help="ganti antrean setelah koreksi tersimpan")
+    parser.add_argument("--force", action="store_true", help="ganti daftar komentar setelah menyimpan koreksi")
     opsi = parser.parse_args(argumen)
     if opsi.jumlah < 1:
         parser.error("Jumlah komentar harus positif.")
@@ -73,7 +73,7 @@ def baca_argumen(argumen=None):
 
 def utama():
     opsi = baca_argumen()
-    periksa_antrean(opsi.force)
+    periksa_daftar_lama(opsi.force)
     pengembangan = data_pengembangan()
     if pengembangan.checked.all():
         print("Seluruh data pengembangan sudah diperiksa.")
@@ -81,7 +81,7 @@ def utama():
     daftar_skor = skor_validasi(pengembangan)
     pilihan = pilih_komentar(pengembangan, daftar_skor, opsi.jumlah)
     lembar_kosong(pilihan).to_csv(paths.DATA / "review.csv", index=False, encoding="utf-8-sig")
-    print(f"review.csv berisi {len(pilihan)} teks. Komposisi {pilihan.alasan.value_counts().to_dict()}")
+    print(f"{len(pilihan)} komentar siap dinilai. Buka menu 4 untuk mulai.")
 
 
 if __name__ == "__main__":
