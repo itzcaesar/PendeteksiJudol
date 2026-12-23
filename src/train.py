@@ -7,7 +7,7 @@ from sklearn.pipeline import FeatureUnion, make_pipeline
 from sklearn.preprocessing import FunctionTransformer, StandardScaler
 
 import paths
-from data import data_pengembangan
+from data import data_pengembangan, periksa_data_latih
 from judol import clean, feature_matrix
 
 
@@ -40,6 +40,7 @@ def bobot_video(data, kolom_label):
 
 
 def latih_model(data_latih, kolom_label="label"):
+    periksa_data_latih(data_latih)
     model = buat_model()
     bobot = bobot_video(data_latih, kolom_label)
     model.fit(data_latih.text, data_latih[kolom_label], logisticregression__sample_weight=bobot)

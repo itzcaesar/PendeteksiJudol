@@ -6,7 +6,8 @@ from sklearn.naive_bayes import MultinomialNB
 from sklearn.svm import LinearSVC
 
 import paths
-from data import baca_csv, baca_penilaian, bagi_video, data_pengembangan, pisahkan_data
+from data import (baca_csv, baca_penilaian, bagi_video, data_pengembangan,
+                  kunci_teks, periksa_data_latih, pisahkan_data)
 from judol import AMBANG, keputusan_akhir, label_aturan
 from train import buat_model, latih_model
 
@@ -16,6 +17,13 @@ SISTEM = "Model + aturan konteks"
 
 def prediksi_semua(data_latih, data_uji, kolom_label):
     """Bandingkan aturan, empat model pembanding, model berbobot dan sistem akhir."""
+    periksa_data_latih(data_latih)
+    if data_latih.cid.isin(data_uji.cid).any():
+        raise ValueError("Ada ID komentar yang masuk ke data latih sekaligus data evaluasi.")
+    if data_latih.video_id.isin(data_uji.video_id).any():
+        raise ValueError("Ada video yang masuk ke data latih sekaligus data evaluasi.")
+    if data_latih.text.map(kunci_teks).isin(data_uji.text.map(kunci_teks)).any():
+        raise ValueError("Ada teks yang sama setelah normalisasi di kedua kelompok.")
     model_pembanding = {
         "Naive Bayes": buat_model(MultinomialNB(alpha=0.1), pakai_fitur=False),
         "SVM linear": buat_model(LinearSVC(class_weight="balanced", random_state=42), pakai_fitur=False),
@@ -86,6 +94,8 @@ def evaluasi_manusia(data_latih):
         print("Data latih dan data uji masing-masing harus memuat kedua kelas (0 dan 1).")
         return []
 
+    # Lembar penilai tidak menampilkan video. Ambil kembali ID-nya untuk memeriksa pemisahan.
+    jawaban["video_id"] = jawaban.cid.map(data_uji.set_index("cid").video_id)
     hasil = prediksi_semua(data_latih, jawaban, "label")
     return [dict(eval="human_test", model=nama, **hitung_metrik(jawaban.label, prediksi))
             for nama, prediksi in hasil.items()]

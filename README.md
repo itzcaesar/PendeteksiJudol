@@ -9,6 +9,7 @@ Proyek ini menandai komentar YouTube yang diduga mempromosikan judi online. Mode
 | Presentasi tugas besar | [pipeline.ipynb](pipeline.ipynb). Lihat bagian 4 untuk confusion matrix, bagian 5 untuk perbandingan metode, dan bagian 6 untuk demo. |
 | Belajar per sel | [Panduan interaktif](docs/BELAJAR_PIPELINE.html). Setiap sel dilengkapi contoh penjelasan dan pertanyaan latihan. |
 | Memeriksa eksperimen | Di [pipeline.ipynb](pipeline.ipynb), buka sel 33–36 untuk sebaran data dan fitur, 37–40 untuk training dan evaluasi, serta 41–46 untuk analisis kesalahan, threshold, dan kesimpulan. |
+| Memeriksa data leakage | [Hasil audit](docs/TINJAUAN.md#6-audit-data-leakage) serta [percobaan di sel 40](docs/BELAJAR_PIPELINE.html#sel-40) menjelaskan pemisahan video dan pengaruh dua fitur pembentuk label. |
 | Mencoba prediksi, scraping, dan pelabelan | [Mulai Demo.cmd](Mulai%20Demo.cmd) atau `python -B src/pratinjau.py` |
 | Memberi label pada data asli | [Mulai Penilaian.cmd](Mulai%20Penilaian.cmd) atau menu 4 |
 | Menjalankan seluruh proses | `python menu.py` |
@@ -20,7 +21,7 @@ Gunakan Python 3.12. Buka terminal di folder proyek, lalu jalankan `python -m pi
 
 Notebook sudah menyimpan hasil evaluasi. Kamu bisa membacanya langsung setelah clone. Untuk menjalankan demo dengan model yang sama, salin folder `data/` dan `artifacts/model.joblib` dari cadangan pribadi. Keduanya tidak masuk Git. Kalau ingin membuat dataset sendiri, ikuti langkah di bagian akhir.
 
-Untuk menjalankan ulang 46 sel, buka notebook dari folder proyek setelah data dan model tersedia, lalu pilih **Run All**. Sel 12 membaca laporan tujuh metode. Ubah `HITUNG_ULANG` menjadi `True` untuk menghitung ulang ketujuhnya. Sel 38 selalu melatih ulang sistem utama pada lima fold di memori. Model tersimpan dan draf penilaian tetap utuh.
+Untuk menjalankan ulang 46 sel, buka notebook dari folder proyek setelah data dan model tersedia, lalu pilih **Run All**. Sel 12 membaca laporan tujuh metode. Ubah `HITUNG_ULANG` menjadi `True` untuk menghitung ulang ketujuhnya. Sel 38 melatih ulang sistem utama pada lima fold. Sel 40 mengulang pelatihan tanpa dua fitur pembentuk label. Kedua percobaan berjalan di memori. Model tersimpan dan draf penilaian tetap utuh.
 
 Versi yang digunakan untuk model tersimpan adalah scikit-learn 1.9.1, pandas 3.1.1, NumPy 2.5.4, SciPy 1.18.1, dan joblib 1.6.0.
 

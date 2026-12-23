@@ -51,6 +51,7 @@ def teks_unik(data):
 
 def pisahkan_data(data):
     """Kembalikan data pengembangan dan uji yang bebas duplikat lintas kelompok."""
+    periksa_label(data)
     if not data.split.isin(["dev", "test"]).all() or data.video_id.eq("").any():
         raise ValueError("Periksa kolom split dan video_id.")
     if (data.groupby("video_id").split.nunique() > 1).any():
@@ -68,23 +69,35 @@ def pisahkan_data(data):
     return teks_unik(pengembangan[~duplikat]), teks_unik(data_uji)
 
 
-def data_pengembangan():
-    """Ambil data pengembangan saja. Saat melatih, hanya ID berkas uji yang dibaca."""
-    berlabel = baca_csv("labeled.csv")
-    periksa_label(berlabel)
-    if "split" not in berlabel:
-        raise ValueError("Jalankan python src/label.py --init-test untuk memisahkan video.")
-    pengembangan, data_uji = pisahkan_data(berlabel)
+def periksa_id_uji(data_uji):
+    """Cocokkan pembagian dengan daftar awal tanpa membaca jawaban penilai."""
     berkas_uji = paths.DATA / "test.csv"
     if not data_uji.empty or berkas_uji.exists():
         id_tersimpan = pd.read_csv(berkas_uji, usecols=["cid"], dtype=str, keep_default_na=False).cid
         if id_tersimpan.duplicated().any() or set(id_tersimpan) != set(data_uji.cid):
             raise ValueError("Pembagian uji berubah. Periksa labeled.csv dan test.csv.")
+
+
+def data_pengembangan():
+    """Ambil data pengembangan saja. Dari test.csv hanya kolom ID yang dibaca."""
+    berlabel = baca_csv("labeled.csv")
+    if "split" not in berlabel:
+        raise ValueError("Jalankan python src/label.py --init-test untuk memisahkan video.")
+    pengembangan, data_uji = pisahkan_data(berlabel)
+    periksa_id_uji(data_uji)
     return pengembangan
+
+
+def periksa_data_latih(data):
+    if "split" not in data or not data.split.eq("dev").all():
+        raise ValueError("Training dan validasi silang hanya boleh memakai data pengembangan.")
 
 
 def bagi_video(data, kolom_label, jumlah_fold=5):
     """Setiap video hanya masuk ke satu fold validasi."""
+    periksa_data_latih(data)
+    if data.cid.duplicated().any() or data.text.map(kunci_teks).duplicated().any():
+        raise ValueError("Ada ID atau teks berulang. Bersihkan duplikat sebelum membagi fold.")
     daftar_label = data[kolom_label].astype(int)
     if daftar_label.nunique() != 2 or data.video_id.nunique() < jumlah_fold:
         raise ValueError(f"Perlu dua kelas dan minimal {jumlah_fold} video untuk validasi.")

@@ -37,7 +37,7 @@ Gunakan kolom terakhir untuk latihan lisan. [Panduan tugas besar](PANDUAN_TUGAS_
 
 ## 4. Bukti yang tersedia dan batasnya
 
-- Semua sel kode notebook dijalankan pada mode baca. Pelatihan dan evaluasi dijalankan terpisah lewat skrip.
+- Notebook melatih model di memori pada sel 38 dan 40. Sel ini tidak menimpa model tersimpan, CSV, atau draf.
 - Data lama berasal dari 51 video yang pernah dianalisis dan dipakai model terdahulu. Pembagian baru mengisolasi video dari pelatihan ulang. Untuk bukti yang lebih kuat, lakukan pengujian prospektif pada video baru setelah aturan dan model ditetapkan.
 - Jumlah label menurut manusia masih nol. Kolom `checked` tidak diisi otomatis. Bobot hanya mengubah pengaruh relatif contoh yang sudah ada. Keragaman sumber dan mutu anotasi tetap perlu ditingkatkan melalui pengumpulan dan pemeriksaan nyata.
 
@@ -49,3 +49,56 @@ Gunakan kolom terakhir untuk latihan lisan. [Panduan tugas besar](PANDUAN_TUGAS_
 - [Grafik notebook](../src/visuals.py) memisahkan pengaturan warna dan tampilan dari perhitungan metrik. [Laporan tiap fold](../artifacts/folds.csv) memperlihatkan dari fold mana setiap selisih berasal.
 - Nama seperti `indeks_latih` dan `indeks_validasi` menjelaskan bagian data yang diproses. Fungsi pendek memisahkan pembacaan data, perhitungan fitur, pelatihan, dan pelaporan.
 - Setelah perapian, fitur, label dan skor seluruh 11.133 teks berisi komentar cocok dengan versi sebelumnya. Pembagian fold, bobot dan hasil tujuh metode juga sama.
+
+## 6. Audit data leakage
+
+**Kesimpulan untuk presentasi.** “Saya memisahkan video sebelum training dan memeriksa ulang duplikat. Masalah utamanya ada pada acuan evaluasi. Dua ciri yang dibaca model juga membentuk label otomatis. Jadi F1 97,30% menunjukkan seberapa baik sistem mengikuti aturan. Untuk tahu seberapa sering sistem mengenali promosi yang sebenarnya, saya masih memerlukan penilaian manusia.”
+
+### Apakah data uji ikut dipelajari?
+
+| Pemeriksaan pada dataset awal | Hasil |
+| --- | --- |
+| Data sumber | ID, teks, video, penulis, dan label otomatis cocok dengan hasil pembuatan ulang dari komentar mentah. |
+| Duplikat sebelum pemisahan akhir | Ada 56 teks unik yang muncul di kedua kelompok video. Sebanyak 207 baris pengembangan dengan teks tersebut disisihkan. |
+| Pengembangan dan uji setelah pembersihan | Dari 8.465 dan 2.152 komentar, ada 0 ID, 0 video, dan 0 teks hasil normalisasi yang sama. Daftar ID uji cocok dengan `test.csv`. |
+| Lima fold pengembangan | Tiap fold memiliki 0 video dan 0 teks hasil normalisasi yang tumpang tindih antara latih dan validasi. Setiap komentar divalidasi satu kali. |
+| TF-IDF dan StandardScaler | Setiap fold membuat pipeline baru. Jumlah baris yang dipelajari scaler cocok dengan ukuran lima bagian latih, berturut-turut 6.758, 6.783, 6.780, 6.776 dan 6.763. |
+| Model demo | Pelatihan ulang pada 8.465 komentar pengembangan menghasilkan kosakata, IDF, rata-rata scaler, koefisien, dan intercept yang cocok dengan model tersimpan. |
+| Penilaian manusia | Tidak ada ID yang sama antara 300 komentar untuk koreksi dan 2.152 komentar uji. Kedua lembar masih memiliki 0 jawaban final. |
+
+Nama penulis yang sama muncul di dua kelompok sebanyak 74 nama, mencakup 103 komentar uji. Kesamaan nama belum membuktikan kesamaan akun. Penulis tidak masuk ke fitur. Desain ini menguji pemisahan per video, sehingga belum bisa menjawab pertanyaan tentang penulis baru.
+
+### Bagaimana jika tanda baca atau kalimat berubah sedikit?
+
+Sesudah normalisasi, ganti deretan tanda baca, simbol dan spasi dengan satu spasi. Abaikan hasil kosong. Ada 14 teks yang sama antara pengembangan dan uji dengan cara ini, semuanya paling panjang 13 karakter. Ada pula 12 teks yang sama antarfold pengembangan, semuanya negatif. Teks pendek dapat berupa ungkapan umum. Audit ini tidak menghapusnya.
+
+Untuk teks sepanjang minimal 30 karakter setelah langkah tadi, bandingkan himpunan potongan lima karakter dengan cosine similarity. Pemeriksaan mencakup 5.952 teks pengembangan dan 1.557 teks uji. Pada ambang 0,90, tidak ada pasangan lintas pengembangan dan uji. Satu pasangan di fold 2 dan 3 mencapai 0,916. Keduanya berlabel otomatis 0. Pemeriksaan ini tidak mendeteksi semua parafrasa. Perhitungan kemiripan terpisah dari training.
+
+### Mengapa label otomatis bisa membuat hasil terlihat bagus?
+
+Pada data pengembangan, kondisi `fancy >= 5` atau `caps_brand > 0` menghasilkan jawaban yang sama persis dengan semua label otomatis. Keduanya bisa dihitung dari teks saat aplikasi dipakai. Model tidak menerima kolom jawaban sebagai masukan, tetapi acuan dan fitur menggunakan pola yang sama.
+
+| Percobaan pada 8.465 komentar | TP | FP | FN | F1 positif |
+| --- | ---: | ---: | ---: | ---: |
+| Dua kondisi sederhana tanpa training | 36 | 0 | 0 | 100% |
+| Logistic Regression dengan TF-IDF dan 9 fitur | 36 | 2 | 0 | 97,30% |
+| Model yang dilatih ulang tanpa `fancy` dan `caps_brand` | 0 | 15 | 36 | 0% |
+| Percobaan tambahan tanpa kedua fitur tadi serta `keywords` dan `brand_num` | 0 | 2 | 36 | 0% |
+
+Tiga model menggunakan fold, bobot kelas, bobot video, dan threshold yang sama. Skor dihitung sebelum aturan konteks diterapkan. Ketergantungan pada dua fitur sangat besar untuk data ini. Menghapus fitur tersebut dari aplikasi tidak menyelesaikan masalah acuan.
+
+Buka [sel 39](BELAJAR_PIPELINE.html#sel-39) dan [sel 40](BELAJAR_PIPELINE.html#sel-40) untuk tiga baris pertama. Untuk mengulang baris terakhir setelah sel 40, jalankan kode berikut di notebook.
+
+```python
+from audit import prediksi_tanpa_fitur
+
+tanpa_empat = prediksi_tanpa_fitur(pengembangan, ["fancy", "caps_brand", "keywords", "brand_num"])
+print(ukur_prediksi(pengembangan.auto_label, tanpa_empat))
+```
+
+### Apa yang perlu dilakukan sebelum menyebut hasil uji akhir?
+
+1. Gunakan `review.csv` untuk koreksi pengembangan saja. Pemilihannya sengaja memprioritaskan kasus yang sulit atau positif.
+2. Tetapkan aturan, fitur, model, dan threshold sebelum melihat hasil uji. Percobaan threshold di sel 44 bersifat eksploratif.
+3. Minta penilai menyelesaikan `test.csv` tanpa melihat prediksi. Laporkan hasil manusia terpisah dari validasi label otomatis.
+4. Seluruh video awal pernah dianalisis pada versi lama. Untuk bukti yang lebih kuat, kumpulkan video baru setelah rancangan ditetapkan. Jika hasil uji dipakai untuk merevisi model, gunakan kumpulan baru untuk evaluasi akhir berikutnya.

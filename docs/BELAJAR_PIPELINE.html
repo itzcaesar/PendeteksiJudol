@@ -88,7 +88,7 @@ Satu baris data mewakili satu komentar. Sistem memberi kelas **1** jika terindik
 | Memeriksa eksperimen | 33–46 untuk eksplorasi data, training, kesalahan prediksi dan perubahan threshold |
 
 **Cara menjalankan**
-Buka notebook dari folder proyek. Pilih kernel Python yang sudah memiliki dependensi proyek, lalu klik **Run All**. Notebook bekerja secara lokal. Bagian praktikum melatih lima model di memori dan tidak menimpa CSV, draf, atau model tersimpan.</pre></details>
+Buka notebook dari folder proyek. Pilih kernel Python yang sudah memiliki dependensi proyek, lalu klik **Run All**. Notebook bekerja secara lokal. Bagian praktikum melatih dua versi model pada lima fold di memori dan tidak menimpa CSV, draf, atau model tersimpan.</pre></details>
  <footer><a href="#sel-1" hidden>← Sebelumnya</a>
  <a class="next" href="#sel-2">Berikutnya →</a></footer></article><article id="sel-2" data-page="2">
  <div class="kicker">Sel 02 / 46 &nbsp; · &nbsp; Code [1] &nbsp; · &nbsp; Pengantar</div>
@@ -144,7 +144,7 @@ Sumber data adalah komentar publik dari video YouTube. [Skrip scraping](src/scra
  <footer><a href="#sel-2" >← Sebelumnya</a>
  <a class="next" href="#sel-4">Berikutnya →</a></footer></article><article id="sel-4" data-page="4">
  <div class="kicker">Sel 04 / 46 &nbsp; · &nbsp; Code [2] &nbsp; · &nbsp; Dataset & preprocessing</div>
- <h1>Mengapa jumlah teks berkurang?</h1><p>Ikuti satuan setiap angka. Dari 11.139 komentar, enam kosong sehingga tersisa 11.133. Setelah 474 komentar duplikat disisihkan, tersisa 10.659 teks. Normalisasi menyatukan 42 variasi lagi. Hasilnya 10.617 teks unik.</p><p>Sebanyak 8.465 teks dari 41 video masuk pengembangan. Sebanyak 2.152 teks dari 10 video disisihkan. Periksa jumlahnya dengan 8.465 + 2.152 = 10.617. Angka 2.152 belum masuk confusion matrix.</p><p>baca_csv membaca berkas. pisahkan_data mengembalikan dua tabel. len menghitung jumlah baris dan nunique menghitung nilai berbeda. Jumlah unik dihitung setelah pengolahan, sedangkan komentar asli tetap tersedia.</p>
+ <h1>Mengapa jumlah teks berkurang?</h1><p>Ikuti satuan setiap angka. Dari 11.139 komentar, enam kosong sehingga tersisa 11.133. Setelah 474 komentar duplikat disisihkan, tersisa 10.659 teks. Normalisasi menyatukan 42 variasi lagi. Hasilnya 10.617 teks unik.</p><p>Sebanyak 8.465 teks dari 41 video masuk pengembangan. Sebanyak 2.152 teks dari 10 video disisihkan. Periksa jumlahnya dengan 8.465 + 2.152 = 10.617. Angka 2.152 belum masuk confusion matrix. Ada 74 nama penulis yang sama di kedua kelompok. Kita memisahkan video, tetapi satu orang masih bisa berkomentar di video yang berbeda.</p><p>baca_csv membaca berkas. pisahkan_data mengembalikan dua tabel. len menghitung jumlah baris dan nunique menghitung nilai berbeda. Jumlah unik dihitung setelah pengolahan, sedangkan komentar asli tetap tersedia.</p>
  <div class="result"><div class="cap">Output notebook</div><pre class="stdout">Sumber awal    51 video YouTube</pre><div class="scroll"><div>
 
 <table border="1" class="dataframe">
@@ -185,16 +185,19 @@ Sumber data adalah komentar publik dari video YouTube. [Skrip scraping](src/scra
 </table>
 </div></div><pre class="stdout">Pengembangan   8.465 teks dari 41 video
 Data uji       2.152 teks dari 10 video
-Video yang sama: 0 · Teks yang sama: 0</pre></div>
+Video yang sama: 0 · Teks yang sama: 0
+ID komentar yang sama: 0
+Nama penulis yang muncul di kedua kelompok: 74</pre></div>
  <aside><div class="cap">Contoh penjelasan saat presentasi</div><blockquote>“Saya mulai dari 51 video. Setelah menyaring teks kosong dan salinan, saya memiliki 10.617 teks unik. Saya memakai 41 video untuk pengembangan dan menyisihkan 10 untuk pengujian dengan label manual.”</blockquote></aside>
  <section class="exercise"><div class="cap">Coba jawab dulu</div><h3>Mengapa data pengembangan tidak disebut seluruhnya data latih?</h3>
  <details><summary>Bandingkan jawabanmu</summary><p>Saat cross-validation, sebagian data pengembangan bergantian menjadi validasi. Sesudah evaluasi, model untuk demo dilatih pada seluruh bagian pengembangan.</p></details></section>
  <details class="gloss"><summary>Istilah di sel ini (4)</summary><dl><dt>DataFrame</dt><dd>Tabel pandas yang terdiri atas baris dan kolom. Satu Series adalah deretan nilai berindeks, misalnya satu kolom.</dd><dt>Dictionary</dt><dd>Pasangan nama dan nilai di dalam kurung kurawal. jumlah_per_tahap memasangkan nama tahap dengan jumlah komentar.</dd><dt>Data pengembangan dan holdout</dt><dd>Bagian pengembangan dipakai membangun serta memeriksa model. Holdout adalah bagian terpisah yang disimpan untuk evaluasi akhir.</dd><dt>Deduplication</dt><dd>Menyisakan satu wakil untuk isi yang dianggap sama. Ini membuat evaluasi berbasis teks unik, bukan frekuensi semua posting.</dd></dl></details>
- <details><summary>Baca kode Python</summary><pre>from data import kunci_teks
+ <details><summary>Baca kode Python</summary><pre>from data import kunci_teks, periksa_id_uji
 
 mentah = baca_csv(&quot;comments.csv&quot;)
 berlabel = baca_csv(&quot;labeled.csv&quot;)
 pengembangan, data_uji = pisahkan_data(berlabel)
+periksa_id_uji(data_uji)
 
 id_unik = mentah.drop_duplicates(&quot;cid&quot;)
 terisi = id_unik[id_unik.text.str.strip().ne(&quot;&quot;)]
@@ -217,7 +220,12 @@ if video_bersama or teks_bersama:
     raise ValueError(&quot;Masih ada video atau teks yang muncul di dua kelompok.&quot;)
 print(f&quot;Pengembangan   {angka(len(pengembangan))} teks dari {pengembangan.video_id.nunique()} video&quot;)
 print(f&quot;Data uji       {angka(len(data_uji))} teks dari {data_uji.video_id.nunique()} video&quot;)
-print(&quot;Video yang sama:&quot;, len(video_bersama), &quot;· Teks yang sama:&quot;, len(teks_bersama))</pre></details>
+print(&quot;Video yang sama:&quot;, len(video_bersama), &quot;· Teks yang sama:&quot;, len(teks_bersama))
+
+id_bersama = set(pengembangan.cid) &amp; set(data_uji.cid)
+nama_bersama = (set(pengembangan.author) &amp; set(data_uji.author)) - {&quot;&quot;}
+print(&quot;ID komentar yang sama:&quot;, len(id_bersama))
+print(&quot;Nama penulis yang muncul di kedua kelompok:&quot;, len(nama_bersama))</pre></details>
  <footer><a href="#sel-3" >← Sebelumnya</a>
  <a class="next" href="#sel-5">Berikutnya →</a></footer></article><article id="sel-5" data-page="5">
  <div class="kicker">Sel 05 / 46 &nbsp; · &nbsp; Markdown &nbsp; · &nbsp; Dataset & preprocessing</div>
@@ -1613,6 +1621,7 @@ print(f&quot;Semua {angka(len(oof))} komentar sudah diprediksi tepat satu kali.&
  <div class="kicker">Sel 39 / 46 &nbsp; · &nbsp; Markdown &nbsp; · &nbsp; Praktikum</div>
  <h1>Membaca classification report</h1><p>Pilih dulu kelas yang ingin dibahas. Untuk mendeteksi promosi, buka baris kelas 1. Baca support untuk melihat banyaknya contoh positif, lalu lihat precision, recall, dan F1-score.</p>
 
+ <h2>Apakah ada data leakage?</h2><p>Bayangkan kamu sudah melihat soal ujian saat latihan. Dalam machine learning, hal serupa terjadi jika data validasi ikut dipakai untuk mempelajari kosakata atau skala fitur. Di sel 38, tiap fold mempelajari keduanya hanya dari video latih.</p><p>Ada risiko lain di proyek ini. Aturan pembuat label dan model sama-sama memakai ciri huruf hias dan pola merek kapital. Lihat tabel terakhir di sel 40 untuk mengukur pengaruhnya.</p>
  <aside><div class="cap">Contoh penjelasan saat presentasi</div><blockquote>“Saya melihat hasil per kelas karena hampir semua komentar berlabel 0. Nilai rata-rata yang tinggi bisa menyembunyikan kegagalan pada kelas yang jarang muncul.”</blockquote></aside>
  <section class="exercise"><div class="cap">Coba jawab dulu</div><h3>Apa beda macro average dan weighted average?</h3>
  <details><summary>Bandingkan jawabanmu</summary><p>Macro average memberi bobot yang sama pada tiap kelas. Weighted average memberi bobot sesuai jumlah contoh masing-masing kelas.</p></details></section>
@@ -1623,10 +1632,18 @@ Kita sekarang punya prediksi untuk setiap komentar. **Classification report** me
 
 **Macro average** memberi kedua kelas bobot sama. **Weighted average** membobotinya sesuai jumlah contoh. Pada dataset ini, kelas 0 sangat dominan. Perhatikan baris kelas 1 saat menjawab pertanyaan “Berapa banyak dugaan promosi yang berhasil ditemukan?”
 
-Sel berikut juga memeriksa apakah empat hitungan pada sel 15 sama dengan hasil training yang baru dilakukan.</pre></details>
+Sel berikut juga memeriksa apakah empat hitungan pada sel 15 sama dengan hasil training yang baru dilakukan.
+
+### Apakah ada data leakage?
+
+**Kebocoran antarbagian** terjadi jika model belajar dari data yang seharusnya dipakai untuk mengujinya. Sel 4 memeriksa ID, video, dan teks. Sel 38 melatih ulang TF-IDF, StandardScaler, dan model pada bagian latih tiap fold. Satu nama penulis bisa muncul di video berbeda. Kita mengukur kemampuan mengenali komentar dari video lain, tanpa menjamin bahwa semua penulisnya baru.
+
+**Acuan yang tidak independen.** Aturan memberi label berdasarkan ciri yang juga dibaca model. Coba tebak label hanya dengan dua syarat, yaitu panjang rangkaian karakter hias minimal lima atau ada pola merek kapital. Kita bisa menghitung kedua ciri dari teks saat prediksi, tetapi skor terhadap aturan yang memakai ciri sama bisa tampak sangat tinggi.
+
+**Ablation study** menguji peran fitur dengan mengeluarkannya lalu melatih ulang model. Tabel terakhir di sel 40 membandingkan dua pola sederhana dengan dua versi Logistic Regression pada lima fold yang sama. Keduanya memakai bobot video dan dinilai sebelum aturan konteks diterapkan. [Kode percobaan](src/audit.py) hanya memakai data pengembangan.</pre></details>
  <footer><a href="#sel-38">← Sebelumnya</a><a class="next" href="#sel-40">Berikutnya →</a></footer></article><article id="sel-40" data-page="40">
  <div class="kicker">Sel 40 / 46 &nbsp; · &nbsp; Code [21] &nbsp; · &nbsp; Praktikum</div>
- <h1>Mencocokkan hasil training</h1><p>Bandingkan angka di dua kolom tabel kedua dengan confusion matrix di sel 15. Setiap baris mewakili satu jenis hasil. Angka di baris terakhir output menunjukkan berapa keputusan model yang berubah setelah aturan konteks diterapkan.</p>
+ <h1>Mencocokkan hasil training</h1><p>Bandingkan angka di dua kolom tabel kedua dengan confusion matrix di sel 15. Setiap baris mewakili satu jenis hasil. Sesudah tabel kedua, lihat berapa keputusan model yang berubah setelah aturan konteks diterapkan.</p><p>Bandingkan tiga baris tabel terakhir. Dua pola sederhana cocok dengan seluruh label otomatis. Saat model dilatih ulang tanpa kedua fitur itu, jumlah TP turun dari 36 ke 0. Ini menunjukkan besarnya pengaruh cara kita membuat label.</p>
  <div class="result"><div class="cap">Output notebook</div><div class="scroll"><div>
 
 <table border="1" class="dataframe">
@@ -1704,8 +1721,57 @@ Sel berikut juga memeriksa apakah empat hitungan pada sel 15 sama dengan hasil t
   </tbody>
 </table>
 </div></div><pre class="stdout">Keempat hitungan sesuai dengan hasil pada sel 15.
-Prediksi yang berubah karena aturan konteks: 0</pre></div>
- <aside><div class="cap">Contoh penjelasan saat presentasi</div><blockquote>“Saya memperoleh TN 8.427, FP 2, FN 0, dan TP 36. Semua cocok dengan laporan tersimpan. Pada validasi ini, aturan konteks tidak mengubah kelas prediksi.”</blockquote></aside>
+Prediksi yang berubah karena aturan konteks: 0
+Seberapa besar pengaruh dua fitur yang juga dipakai aturan?</pre><div class="scroll"><div>
+
+<table border="1" class="dataframe">
+  <thead>
+    <tr style="text-align: right;">
+      <th></th>
+      <th>precision</th>
+      <th>recall</th>
+      <th>f1</th>
+      <th>tn</th>
+      <th>fp</th>
+      <th>fn</th>
+      <th>tp</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <th>Dua pola saja (tanpa training)</th>
+      <td>1.0000</td>
+      <td>1.0</td>
+      <td>1.000</td>
+      <td>8429</td>
+      <td>0</td>
+      <td>0</td>
+      <td>36</td>
+    </tr>
+    <tr>
+      <th>TF-IDF + 9 fitur</th>
+      <td>0.9474</td>
+      <td>1.0</td>
+      <td>0.973</td>
+      <td>8427</td>
+      <td>2</td>
+      <td>0</td>
+      <td>36</td>
+    </tr>
+    <tr>
+      <th>TF-IDF + 7 fitur (tanpa fancy dan caps_brand)</th>
+      <td>0.0000</td>
+      <td>0.0</td>
+      <td>0.000</td>
+      <td>8414</td>
+      <td>15</td>
+      <td>36</td>
+      <td>0</td>
+    </tr>
+  </tbody>
+</table>
+</div></div></div>
+ <aside><div class="cap">Contoh penjelasan saat presentasi</div><blockquote>“Saya memperoleh TN 8.427, FP 2, FN 0, dan TP 36. Semua cocok dengan laporan tersimpan. Dua ciri yang dibaca model juga dipakai untuk memberi label. Itu sebabnya saya masih perlu menguji prediksi dengan label dari manusia.”</blockquote></aside>
  <section class="exercise"><div class="cap">Coba jawab dulu</div><h3>Mengapa contoh larangan di sel 23 bisa berubah kelas?</h3>
  <details><summary>Bandingkan jawabanmu</summary><p>Sel 23 memakai contoh buatan dan model demo. Sel 40 menghitung dampaknya pada komentar validasi dengan model tiap fold. Contoh larangan memperlihatkan fungsi aturan, sedangkan pengukuran ini menunjukkan seberapa sering aturan mengubah hasil.</p></details></section>
  <details class="gloss"><summary>Istilah di sel ini (1)</summary><dl><dt>Weighted average</dt><dd>Rata-rata metrik per kelas dengan bobot sesuai support. Kelas yang banyak muncul lebih berpengaruh.</dd></dl></details>
@@ -1730,7 +1796,12 @@ if not cek.iloc[:, 0].equals(cek.iloc[:, 1]):
     print(&quot;Hasil berbeda. Periksa versi data dan jalankan sel 12 dengan HITUNG_ULANG = True.&quot;)
 else:
     print(&quot;Keempat hitungan sesuai dengan hasil pada sel 15.&quot;)
-print(&quot;Prediksi yang berubah karena aturan konteks:&quot;, int((oof.model != oof.akhir).sum()))</pre></details>
+print(&quot;Prediksi yang berubah karena aturan konteks:&quot;, int((oof.model != oof.akhir).sum()))
+
+from audit import audit_fitur
+
+print(&quot;Seberapa besar pengaruh dua fitur yang juga dipakai aturan?&quot;)
+display(audit_fitur(pengembangan, nilai_fitur, oof.model))</pre></details>
  <footer><a href="#sel-39">← Sebelumnya</a><a class="next" href="#sel-41">Berikutnya →</a></footer></article><article id="sel-41" data-page="41">
  <div class="kicker">Sel 41 / 46 &nbsp; · &nbsp; Markdown &nbsp; · &nbsp; Praktikum</div>
  <h1>Menelusuri perbedaan prediksi</h1><p>Mulai dari label acuan dan keputusan akhir. Jika acuan 0 dan keputusan akhir 1, kasus itu termasuk false positive. Jika acuan 1 dan sistem memilih 0, kasus itu termasuk false negative.</p>
@@ -1951,7 +2022,7 @@ display(tabel_ambang.round(4))
 print(&quot;Ambang yang tetap dipakai oleh aplikasi:&quot;, AMBANG)</pre></details>
  <footer><a href="#sel-43">← Sebelumnya</a><a class="next" href="#sel-45">Berikutnya →</a></footer></article><article id="sel-45" data-page="45">
  <div class="kicker">Sel 45 / 46 &nbsp; · &nbsp; Markdown &nbsp; · &nbsp; Penutup</div>
- <h1>Menarik kesimpulan</h1><p>Pisahkan tiga hal saat menutup presentasi. Apa yang berhasil diukur, apa yang masih belum diketahui, dan data apa yang diperlukan untuk memastikannya. Buka sel 19 jika ditanya tentang manfaat fitur tambahan.</p>
+ <h1>Menarik kesimpulan</h1><p>Pisahkan tiga hal saat menutup presentasi. Apa yang berhasil diukur, apa yang masih belum diketahui, dan data apa yang diperlukan untuk memastikannya. Buka sel 19 untuk perbandingan metode dan sel 40 untuk percobaan tanpa dua fitur. Seluruh video awal sudah pernah dianalisis. Pengujian berikutnya sebaiknya memakai video yang dikumpulkan setelah model ditetapkan.</p>
 
  <aside><div class="cap">Contoh penjelasan saat presentasi</div><blockquote>“Sistem berhasil mengikuti pola label otomatis. Beberapa ciri dipakai oleh aturan sekaligus model, sehingga saya masih perlu membandingkan prediksi dengan penilaian manusia.”</blockquote></aside>
  <section class="exercise"><div class="cap">Coba jawab dulu</div><h3>Mengapa label otomatis perlu diperiksa lagi?</h3>
@@ -1959,9 +2030,9 @@ print(&quot;Ambang yang tetap dipakai oleh aplikasi:&quot;, AMBANG)</pre></detai
  <details class="gloss"><summary>Istilah di sel ini (1)</summary><dl><dt>Label acuan</dt><dd>Jawaban pembanding dalam evaluasi. Artinya bergantung pada sumbernya, misalnya aturan otomatis atau penilaian manusia.</dd></dl></details>
  <details><summary>Lihat Markdown asli</summary><pre>## 9. Apa yang bisa disimpulkan?
 
-**Hasil utama.** Pada data awal, penambahan sembilan fitur buatan membuat Logistic Regression lebih sesuai dengan label aturan. Fitur dan aturan memakai beberapa pola yang sama. Perbandingan ini belum cukup untuk menyatakan algoritma tersebut paling akurat pada komentar baru.
+**Hasil utama.** Pada data awal, penambahan sembilan fitur buatan membuat Logistic Regression lebih sesuai dengan label aturan. Pada data ini, dua pola saja sudah menghasilkan seluruh label otomatis dengan tepat. Setelah fancy dan caps_brand dikeluarkan, model melewatkan semua 36 contoh positif. Perbandingan ini belum cukup untuk menyatakan algoritma tersebut paling akurat pada komentar baru.
 
-**Batas eksperimen.** Jumlah komentar positif sedikit dan tersebar tidak merata. Pengujian dengan beberapa threshold di data yang sama bersifat eksploratif. Penilaian akhir tetap memerlukan video terpisah dan label manual yang dibuat tanpa melihat prediksi.
+**Batas eksperimen.** Jumlah komentar positif sedikit dan tersebar tidak merata. Pengujian dengan beberapa threshold di data yang sama bersifat eksploratif. Video uji berasal dari kumpulan yang pernah dianalisis sebelumnya. Untuk mengukur kinerja pada data baru, tetapkan model dan threshold sebelum mengumpulkan video tambahan. Minta penilai memberi label tanpa melihat prediksi.
 
 **Jika ditanya mengapa model dan aturan digabung**, tunjukkan contoh larangan di sel 23. Lalu tunjukkan sel 40 untuk melihat apakah keputusan yang berubah pada contoh buatan juga berubah pada data validasi. Dua pertanyaan itu perlu dijawab secara terpisah.
 
