@@ -1,0 +1,8 @@
+pandas>=3.1
+numpy>=2.5
+scikit-learn>=1.9
+joblib>=1.6
+matplotlib>=3.11
+yt-dlp>=2026.10.26
+youtube-comment-downloader>=0.1.84
+jupyter

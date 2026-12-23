@@ -1,0 +1,6 @@
+{$DOMAIN} {
+    encode gzip
+    reverse_proxy aplikasi:8080 {
+        header_up X-Peer-IP {remote_host}
+    }
+}

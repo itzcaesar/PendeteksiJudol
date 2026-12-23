@@ -1,0 +1,36 @@
+fold,videos,train_size,test_size,eval,model,precision,recall,f1,tn,fp,fn,tp
+1,9,6758,1707,cv_rule_labels,Aturan,1.0,1.0,1.0,1695,0,0,12
+1,9,6758,1707,cv_rule_labels,Naive Bayes,0.0,0.0,0.0,1695,0,12,0
+1,9,6758,1707,cv_rule_labels,SVM linear,0.0,0.0,0.0,1695,0,12,0
+1,9,6758,1707,cv_rule_labels,Regresi logistik,0.0,0.0,0.0,1695,0,12,0
+1,9,6758,1707,cv_rule_labels,Regresi logistik + 9 fitur,1.0,1.0,1.0,1695,0,0,12
+1,9,6758,1707,cv_rule_labels,Regresi logistik + 9 fitur + bobot video,1.0,1.0,1.0,1695,0,0,12
+1,9,6758,1707,cv_rule_labels,Model + aturan konteks,1.0,1.0,1.0,1695,0,0,12
+2,10,6783,1682,cv_rule_labels,Aturan,1.0,1.0,1.0,1681,0,0,1
+2,10,6783,1682,cv_rule_labels,Naive Bayes,0.0,0.0,0.0,1681,0,1,0
+2,10,6783,1682,cv_rule_labels,SVM linear,0.0,0.0,0.0,1681,0,1,0
+2,10,6783,1682,cv_rule_labels,Regresi logistik,0.0,0.0,0.0,1681,0,1,0
+2,10,6783,1682,cv_rule_labels,Regresi logistik + 9 fitur,1.0,1.0,1.0,1681,0,0,1
+2,10,6783,1682,cv_rule_labels,Regresi logistik + 9 fitur + bobot video,1.0,1.0,1.0,1681,0,0,1
+2,10,6783,1682,cv_rule_labels,Model + aturan konteks,1.0,1.0,1.0,1681,0,0,1
+3,8,6780,1685,cv_rule_labels,Aturan,1.0,1.0,1.0,1683,0,0,2
+3,8,6780,1685,cv_rule_labels,Naive Bayes,0.0,0.0,0.0,1682,1,2,0
+3,8,6780,1685,cv_rule_labels,SVM linear,0.0,0.0,0.0,1683,0,2,0
+3,8,6780,1685,cv_rule_labels,Regresi logistik,0.0,0.0,0.0,1683,0,2,0
+3,8,6780,1685,cv_rule_labels,Regresi logistik + 9 fitur,1.0,1.0,1.0,1683,0,0,2
+3,8,6780,1685,cv_rule_labels,Regresi logistik + 9 fitur + bobot video,1.0,1.0,1.0,1683,0,0,2
+3,8,6780,1685,cv_rule_labels,Model + aturan konteks,1.0,1.0,1.0,1683,0,0,2
+4,8,6776,1689,cv_rule_labels,Aturan,1.0,1.0,1.0,1685,0,0,4
+4,8,6776,1689,cv_rule_labels,Naive Bayes,0.0,0.0,0.0,1685,0,4,0
+4,8,6776,1689,cv_rule_labels,SVM linear,0.0,0.0,0.0,1685,0,4,0
+4,8,6776,1689,cv_rule_labels,Regresi logistik,0.0,0.0,0.0,1685,0,4,0
+4,8,6776,1689,cv_rule_labels,Regresi logistik + 9 fitur,0.6666666666666666,1.0,0.8,1683,2,0,4
+4,8,6776,1689,cv_rule_labels,Regresi logistik + 9 fitur + bobot video,0.6666666666666666,1.0,0.8,1683,2,0,4
+4,8,6776,1689,cv_rule_labels,Model + aturan konteks,0.6666666666666666,1.0,0.8,1683,2,0,4
+5,6,6763,1702,cv_rule_labels,Aturan,1.0,1.0,1.0,1685,0,0,17
+5,6,6763,1702,cv_rule_labels,Naive Bayes,0.0,0.0,0.0,1685,0,17,0
+5,6,6763,1702,cv_rule_labels,SVM linear,0.0,0.0,0.0,1685,0,17,0
+5,6,6763,1702,cv_rule_labels,Regresi logistik,0.0,0.0,0.0,1685,0,17,0
+5,6,6763,1702,cv_rule_labels,Regresi logistik + 9 fitur,1.0,1.0,1.0,1685,0,0,17
+5,6,6763,1702,cv_rule_labels,Regresi logistik + 9 fitur + bobot video,1.0,1.0,1.0,1685,0,0,17
+5,6,6763,1702,cv_rule_labels,Model + aturan konteks,1.0,1.0,1.0,1685,0,0,17

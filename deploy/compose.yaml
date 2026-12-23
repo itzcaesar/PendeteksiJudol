@@ -1,0 +1,45 @@
+services:
+  aplikasi:
+    build: .
+    restart: unless-stopped
+    user: "${PENGGUNA:?Jalankan siapkan.sh dahulu}"
+    read_only: true
+    tmpfs:
+      - /tmp
+    environment:
+      DOMAIN: "${DOMAIN:?Isi domain}"
+      ANTREAN: "${ANTREAN:-review}"
+    secrets:
+      - kode_penilai
+    volumes:
+      - ./data:/app/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os, urllib.request as u; u.urlopen(u.Request('http://127.0.0.1:8080/', headers={'Host':os.environ['DOMAIN']}), timeout=4)"]
+      interval: 30s
+      timeout: 6s
+      retries: 3
+      start_period: 20s
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      DOMAIN: "${DOMAIN:?Isi domain}"
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - sertifikat:/data
+      - konfigurasi:/config
+    depends_on:
+      aplikasi:
+        condition: service_healthy
+
+secrets:
+  kode_penilai:
+    file: ./kode_penilai.txt
+
+volumes:
+  sertifikat:
+  konfigurasi:
