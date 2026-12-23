@@ -7,7 +7,7 @@ from sklearn.svm import LinearSVC
 
 import paths
 from data import (BelumSiap, bagi_video, data_latih_manual, data_uji_manual,
-                  kunci_teks, periksa_data_latih)
+                  kunci_teks, memakai_ai, periksa_data_latih)
 from judol import AMBANG, keputusan_akhir, label_aturan
 from train import buat_model, latih_model, model_penelitian, versi_latih, versi_rancangan
 
@@ -17,7 +17,11 @@ SISTEM = "Model + aturan konteks"
 
 def periksa_pemisahan(data_latih, data_uji):
     periksa_data_latih(data_latih)
-    if not data_uji.checked.eq(1).all() or not data_uji.label.isin([0, 1]).all():
+    if memakai_ai(data_latih):
+        if not memakai_ai(data_uji):
+            raise ValueError("Validasi AI hanya boleh menggunakan label AI pengembangan.")
+        periksa_data_latih(data_uji)
+    elif "sumber" in data_uji or not data_uji.checked.eq(1).all() or not data_uji.label.isin([0, 1]).all():
         raise ValueError("Evaluasi hanya menerima jawaban manual yang sudah disimpan.")
     if data_latih.cid.isin(data_uji.cid).any():
         raise ValueError("Ada ID komentar yang masuk ke data latih sekaligus data evaluasi.")
@@ -63,7 +67,8 @@ def hitung_metrik(acuan, prediksi):
 
 
 def cross_validation(data):
-    """Validasi silang hanya pada bagian pengembangan yang sudah dinilai manusia."""
+    """Gunakan satu sumber label untuk semua fold pengembangan."""
+    eksperimen = "cv_ai" if memakai_ai(data) else "cv_manual"
     semua_prediksi = {}
     rincian = []
     pembagian = bagi_video(data)
@@ -87,7 +92,7 @@ def cross_validation(data):
                 metrik.update(f1_latih=f1_latih, selisih_f1=f1_latih - metrik["f1"])
             rincian.append(dict(fold=nomor, videos=validasi.video_id.nunique(),
                                 train_size=len(data_latih), test_size=len(validasi),
-                                eval="cv_manual", model=nama, **metrik))
+                                eval=eksperimen, model=nama, **metrik))
 
     if not (cakupan == 1).all():
         raise ValueError("Setiap komentar harus mendapat tepat satu prediksi validasi.")
@@ -97,13 +102,14 @@ def cross_validation(data):
     for nama, prediksi in semua_prediksi.items():
         metrik = hitung_metrik(data.label, prediksi)
         f1 = per_fold.loc[per_fold.model == nama, "f1"]
-        ringkasan.append(dict(eval="cv_manual", model=nama, **metrik,
+        ringkasan.append(dict(eval=eksperimen, model=nama, **metrik,
                               f1_mean=f1.mean(), f1_std=f1.std(ddof=0)))
     return ringkasan, per_fold
 
 
 def hasil_uji_tersimpan(data_latih):
     """Notebook hanya menampilkan laporan yang sudah dihitung melalui menu 7."""
+    periksa_data_latih(data_latih, khusus_manual=True)
     if not paths.HASIL_MANUAL.exists():
         return None
     laporan = pd.read_csv(paths.HASIL_MANUAL)
@@ -136,6 +142,7 @@ def evaluasi_manusia(data_latih):
 
 
 def evaluasi(data):
+    periksa_data_latih(data, khusus_manual=True)
     try:
         ringkasan, per_fold = cross_validation(data)
     except BelumSiap as masalah:

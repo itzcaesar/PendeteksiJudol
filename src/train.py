@@ -65,6 +65,7 @@ def simpan_model_manual():
     data_latih = data_latih_manual()
     print(f"Melatih model dengan {len(data_latih)} label manual dari {data_latih.video_id.nunique()} video.")
     model = latih_model(data_latih)
+    model.sumber_label_ = "manual"
     model.versi_latih_ = versi_latih(data_latih)
     model.versi_rancangan_ = versi_rancangan()
     paths.ARTIFACTS.mkdir(exist_ok=True)
@@ -76,11 +77,12 @@ def simpan_model_manual():
 
 def model_penelitian(data_latih):
     """Gunakan model menu 5 jika tersedia. Notebook juga bisa melatih langsung di memori."""
-    periksa_data_latih(data_latih)
+    periksa_data_latih(data_latih, khusus_manual=True)
     if not paths.MODEL_MANUAL.exists():
         return latih_model(data_latih)
     model = joblib.load(paths.MODEL_MANUAL)
-    if (getattr(model, "versi_latih_", None) != versi_latih(data_latih)
+    if (getattr(model, "sumber_label_", None) != "manual"
+            or getattr(model, "versi_latih_", None) != versi_latih(data_latih)
             or getattr(model, "versi_rancangan_", None) != versi_rancangan()):
         raise ValueError("Data atau rancangan berubah. Jalankan menu 5 sebelum evaluasi.")
     return model

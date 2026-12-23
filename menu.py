@@ -81,9 +81,26 @@ def pilih_komentar():
     jalankan("review.py", str(jumlah), "--force")
 
 
+def tampilkan_metrik(baris):
+    for metrik in ["precision", "recall", "f1"]:
+        print(f"{metrik.capitalize():<12} {float(baris[metrik]):.2%}")
+    print("\nConfusion matrix    Prediksi 0    Prediksi 1")
+    print(f"Acuan 0             TN {baris['tn']:>7}    FP {baris['fp']:>7}")
+    print(f"Acuan 1             FN {baris['fn']:>7}    TP {baris['tp']:>7}")
+
+
 def tampilkan_hasil():
+    laporan_ai = paths.HASIL_AI / "hasil.csv"
+    if paths.model_aktif() == paths.MODEL_AI and laporan_ai.exists():
+        print("\nValidasi silang sementara dengan label AI. Uji manual belum dilakukan.")
+        with laporan_ai.open(encoding="utf-8-sig") as berkas:
+            for baris in csv.DictReader(berkas):
+                if baris["model"] in ("Aturan", "Model + aturan konteks"):
+                    print(f"\n{baris['model']}")
+                    tampilkan_metrik(baris)
+        return
     if not paths.HASIL_MANUAL.exists():
-        print("Belum ada laporan manual. Selesaikan menu 4, lalu jalankan menu 5 dan 7.")
+        print("Belum ada laporan manual. Latih model lewat menu 5, lalu jalankan menu 7.")
         return
     from data import data_latih_manual, data_uji_manual
     from train import versi_latih, versi_rancangan
@@ -100,11 +117,7 @@ def tampilkan_hasil():
                 print("Penilaian uji berubah. Jalankan ulang menu 7.")
                 return
             print("\nUji akhir · label manual" if uji else "\nValidasi silang · label manual")
-            for metrik in ["precision", "recall", "f1"]:
-                print(f"{metrik.capitalize():<12} {float(baris[metrik]):.2%}")
-            print("\nConfusion matrix    Prediksi 0    Prediksi 1")
-            print(f"Acuan 0             TN {baris['tn']:>7}    FP {baris['fp']:>7}")
-            print(f"Acuan 1             FN {baris['fn']:>7}    TP {baris['tp']:>7}")
+            tampilkan_metrik(baris)
         if not any(b["eval"] == "human_test" for b in laporan):
             print("Belum ada uji akhir. Selesaikan menu 6, lalu jalankan lagi menu 7.")
     except (ValueError, OSError, KeyError) as masalah:

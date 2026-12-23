@@ -4,6 +4,14 @@ Proyek ini menandai komentar YouTube yang diduga mempromosikan judi online. Mode
 
 ## Mulai dari mana?
 
+**Untuk melihat hasil sementara**, buka [sel 15](docs/BELAJAR_PIPELINE.html#sel-15) atau pilih menu **8**. [Notebook](pipeline.ipynb) menampilkan sumber label di sel 10, perbandingan metode di sel 19 dan kesimpulan di sel 46. Angka pada panduan HTML adalah contoh tetap dari percobaan AI. Gunakan notebook untuk hasil terbaru.
+
+### Percobaan sementara dengan label AI
+
+Jalankan `python src/percobaan_ai.py` untuk mengulangi percobaan lokal. Program mencocokkan ID di `data/penilaian_ai.csv` dengan daftar pengembangan, melakukan validasi silang per video, lalu melatih model demo dengan semua label AI yang lolos pemeriksaan. Model, hasil per metode, rincian fold dan learning curve tersimpan di `artifacts/ai/`. Berkas penilaian temanmu tetap terpisah.
+
+Selama daftar pertama belum selesai, notebook bisa memakai label AI jika model sementara tersedia. Setelah penilaian lengkap disimpan ke CSV, jalankan menu **5**, buka ulang demo, lalu pilih **Restart Kernel and Run All** di notebook. Periksa bahwa sel 10 sudah menunjukkan label manual. Menu **5** dan **7** hanya menerima jawaban manusia. Jangan tunjukkan usulan AI atau prediksi pada komentar yang sedang dinilai temanmu.
+
 **Untuk dataset yang sudah ada, langsung buka [Mulai Penilaian.cmd](Mulai%20Penilaian.cmd).** Daftar asli berisi 300 komentar pengembangan. Pelabelan di halaman demo hanya untuk latihan. Draf latihan dan draf penelitian disimpan terpisah.
 
 ### Langkah penelitian dengan label manual
@@ -34,7 +42,7 @@ Jika temanmu menilai di komputer lain, gunakan salinan proyek dengan pembagian d
 
 Gunakan Python 3.12. Buka terminal di folder proyek, lalu jalankan `python -m pip install -r requirements.txt`.
 
-Data lokal, draf, model, dan laporan tidak masuk Git. Setelah clone, pulihkan data pribadi atau buat dataset baru. Halaman prediksi aktif setelah menu 5 menghasilkan `artifacts/model_manual.joblib`. Scraping, pelabelan dan panduan tetap bisa dibuka sebelum ada model.
+CSV lokal, draf, model, dan berkas di folder hasil tidak masuk Git. Setelah clone, pulihkan data pribadi atau buat dataset baru. Demo lokal dan menu 9 memprioritaskan model manual. Aplikasi web di luar pratinjau lokal hanya memuat model manual. Scraping, pelabelan dan panduan tetap bisa dibuka sebelum ada model.
 
 Notebook menghitung langsung dari CSV. Jika tidak ada model manual tersimpan, notebook dapat melatih model di memori setelah penilaian pengembangan selesai. Jika data latih berbeda dari versi model tersimpan, jalankan ulang menu 5. Jangan mengubah model berdasarkan hasil uji lalu memakai hasil dari video yang sama sebagai bukti pada data baru.
 
@@ -44,7 +52,7 @@ Versi yang digunakan untuk model tersimpan adalah scikit-learn 1.9.1, pandas 3.1
 
 Jalankan **Mulai Demo.cmd**, lalu biarkan terminal terbuka. Tekan Ctrl+C di terminal untuk menghentikan demo.
 
-- [Prediksi](http://127.0.0.1:8765/) menampilkan skor, kelas model, keputusan akhir, dan alasannya. Coba contoh **Larangan** untuk melihat pengaruh aturan konteks.
+- [Prediksi](http://127.0.0.1:8765/) menampilkan skor, kelas model, keputusan akhir, dan alasannya. Bandingkan contoh **Ajakan** dan **Larangan**.
 - [Scraping & dataset](http://127.0.0.1:8765/dataset) menerima tautan YouTube atau kata kunci. Pilih **Pakai video contoh**, lalu **Ambil komentar**. Kamu bisa memilih hingga 3 video dan 100 komentar terbaru per video. Hasilnya bergantung pada komentar yang bisa diakses.
 - **Contoh offline** memakai delapan komentar buatan. Setelah teks kosong dan duplikat disisihkan, tersisa lima teks unik.
 - **Dataset tugas besar** membaca jumlah komentar dari data asli, seperti sel 4 di notebook. Scraping di demo tidak mengubah angka tersebut.

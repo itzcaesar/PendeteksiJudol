@@ -20,7 +20,9 @@ Ambang tersebut merupakan pilihan praktis untuk penyaringan. Parafrasa bisa lolo
 
 ## Sumber label
 
-Hanya label manusia yang sudah disimpan ke CSV dengan checked = 1 yang boleh digunakan. Lembar AI lokal menggunakan kolom label_ai dan perlu_tinjau. Jangan menunjukkan usulan AI kepada penilai sebelum ia selesai menilai. Jangan menyalin label AI menjadi jawaban manusia. Usulan AI bisa keliru membaca humor, testimoni tersirat, atau komentar yang hanya menyebut nama.
+Menu 5 dan 7 hanya menggunakan label manusia yang sudah disimpan ke CSV dengan checked = 1. Percobaan sementara menggunakan label_ai di lembar terpisah. Jangan menunjukkan usulan AI kepada penilai sebelum ia selesai menilai. Jangan menyalin label AI menjadi jawaban manusia. Usulan AI bisa keliru membaca humor, testimoni tersirat, atau komentar yang hanya menyebut nama.
+
+Pada percobaan pertama, 35 dari 300 label AI masih meragukan dan tetap disertakan. Hanya 4 video yang menyumbang 22 contoh positif, dengan 17 contoh dari satu video. F1 gabungan sebesar 73,08% menghitung seluruh prediksi validasi sekaligus. Rata-rata F1 sebesar 56,59% memberi tiap fold bobot sama, termasuk fold yang hanya berisi satu contoh positif. F1 latih 100% pada ketiga fold menunjukkan risiko overfitting. Periksa lagi dengan lebih banyak contoh positif dari beragam video dan label manusia.
 
 Daftar awal memprioritaskan dugaan promosi dan contoh sulit. Proporsi kelas pada sampel ini belum mewakili seluruh komentar YouTube. Daftar berikut diambil secara acak dari komentar yang belum dinilai. Video uji dari proyek awal pernah dianalisis dalam pengembangan terdahulu. Kumpulan ini tetap terpisah dari training saat ini, tetapi pengujian pada video yang benar-benar baru akan memberi bukti lebih kuat.
 

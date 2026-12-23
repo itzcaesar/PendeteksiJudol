@@ -8,9 +8,20 @@ ARTIFACTS = ROOT / "artifacts"
 MODEL_MANUAL = ARTIFACTS / "model_manual.joblib"
 HASIL_MANUAL = ARTIFACTS / "hasil_manual.csv"
 FOLD_MANUAL = ARTIFACTS / "fold_manual.csv"
+HASIL_AI = ARTIFACTS / "ai"
+MODEL_AI = HASIL_AI / "model_ai.joblib"
+
+
+def model_aktif():
+    if MODEL_MANUAL.exists():
+        return MODEL_MANUAL
+    if MODEL_AI.exists():
+        return MODEL_AI
+    return None
 
 
 def model_demo():
-    if not MODEL_MANUAL.exists():
+    berkas = model_aktif()
+    if berkas is None:
         raise SystemExit("Model belum tersedia. Selesaikan menu 4 lalu latih model lewat menu 5.")
-    return MODEL_MANUAL
+    return berkas

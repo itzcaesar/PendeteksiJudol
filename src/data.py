@@ -131,13 +131,42 @@ def data_pengembangan():
     return baca_pembagian()[0]
 
 
-def periksa_data_latih(data):
+def memakai_ai(data):
+    return "sumber" in data and data.sumber.eq("AI").all()
+
+
+def periksa_data_latih(data, *, khusus_manual=False):
     if "split" not in data or not data.split.eq("dev").all():
         raise ValueError("Training dan validasi silang hanya boleh memakai data pengembangan.")
-    if not data.checked.eq(1).all():
+    if "sumber" in data:
+        if khusus_manual or not memakai_ai(data) or "checked" in data:
+            raise ValueError("Label AI hanya boleh dipakai dalam percobaan AI terpisah.")
+    elif not data.checked.eq(1).all():
         raise ValueError("Data latih manual masih berisi komentar yang belum dinilai.")
     if not data.label.isin([0, 1]).all():
         raise ValueError("Label harus 0 atau 1.")
+
+
+def data_latih_ai():
+    """Tautkan usulan AI ke daftar aktif dengan ID, tanpa membaca jawaban penilai."""
+    pengembangan, uji = baca_pembagian()
+    usulan = baca_csv("penilaian_ai.csv")
+    daftar = pd.read_csv(paths.DATA / "review.csv", usecols=["cid", "text"], dtype=str,
+                         keep_default_na=False)
+    if (usulan.empty or usulan.cid.duplicated().any() or daftar.cid.duplicated().any()
+            or set(usulan.cid) != set(daftar.cid) or not memakai_ai(usulan)):
+        raise ValueError("ID atau sumber label AI tidak sesuai dengan daftar pengembangan.")
+    teks = pengembangan.set_index("cid").text
+    if not daftar.text.eq(daftar.cid.map(teks)).all():
+        raise ValueError("Ada ID atau teks yang tidak cocok dengan data pengembangan.")
+    kolom = ["cid", "text", "video_id", "split"]
+    calon = pengembangan[kolom].merge(usulan[["cid", "label_ai", "sumber", "perlu_tinjau"]],
+                                     on="cid", validate="one_to_one")
+    latih = saring_kemiripan(calon.rename(columns={"label_ai": "label"}), uji.text)
+    periksa_data_latih(latih)
+    if not latih.perlu_tinjau.isin([0, 1]).all() or latih.label.nunique() < 2:
+        raise ValueError("Periksa penanda tinjauan dan kedua kelas pada label AI.")
+    return latih
 
 
 def bagi_video(data, jumlah_fold=5):

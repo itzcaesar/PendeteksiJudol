@@ -10,13 +10,19 @@ Buka [pipeline.ipynb](../pipeline.ipynb) dari folder utama. Pilih **Restart Kern
 
 Jika label belum selesai, sebutkan tahap penelitian yang sudah dilakukan. Jangan mengutip hasil simulasi sebagai nilai penelitian.
 
+### Cara menjelaskan percobaan sementara
+
+> Sambil menunggu penilaian teman saya, saya mencoba alur ini dengan 300 komentar berlabel AI. Tiap komentar diprediksi oleh model yang belum belajar dari video asalnya. Dari 22 komentar yang dianggap promosi oleh AI, sistem menemukan 19 dan melewatkan 3. Ada 11 komentar lain yang ikut ditandai. Hasilnya masih perlu diperiksa dengan penilaian manusia.
+
+Jika ditanya apakah model lebih baik dari aturan, tunjukkan sel 19. Aturan saja menemukan 22 promosi tetapi salah menandai 14 komentar. Sistem mengurangi tiga kesalahan penandaan dengan konsekuensi melewatkan tiga promosi. F1 aturan mencapai 75,86% dan F1 sistem 73,08%. Setelah label manual tersedia, gunakan angka baru dari notebook.
+
 ## Alur presentasi
 
 | Buka sel | Tunjukkan | Contoh penjelasan |
 | --- | --- | --- |
 | 4 dan 8 | Sumber dan pemisahan data | Dari 51 video, 41 masuk pengembangan dan 10 disisihkan untuk uji akhir. Saya juga mencari salinan komentar yang hanya berbeda tanda baca. |
 | 7 | Fitur | TF-IDF membaca potongan karakter dan kata. Sembilan fitur tambahan membaca pola tulisan, misalnya huruf kapital, angka dan emoji. |
-| 10 | Jumlah jawaban final | Hanya komentar pengembangan yang sudah dinilai manusia dan lolos penyaringan yang dipakai untuk training. |
+| 10 | Sumber label dan jumlah komentar | Saya memeriksa sumber label terlebih dahulu. Percobaan AI dan pelatihan dengan jawaban manusia dilakukan terpisah. |
 | 13, 15 dan 17 | F1 dan learning curve | Saya membandingkan hasil pada contoh latih dengan hasil pada video validasi. Saya juga memeriksa pengaruh jumlah video latih. |
 | 19 dan 40 | Perbandingan dan ablation study | Saya membandingkan tujuh metode, lalu melatih ulang model tanpa dua fitur untuk melihat pengaruhnya. |
 | 23 dan 27 | Demo | Saya menunjukkan skor model, kontribusi setiap kelompok fitur, dan keputusan akhir setelah aturan konteks. |
@@ -28,7 +34,7 @@ Jika label belum selesai, sebutkan tahap penelitian yang sudah dilakukan. Jangan
 
 **Apakah 300 komentar sudah cukup?** Jumlah itu merupakan daftar pertama. Kecukupannya bergantung pada jumlah contoh per kelas, keragaman video, dan kestabilan hasil validasi. Daftar pertama memprioritaskan dugaan promosi dan kasus sulit. Hasilnya tidak dapat digunakan untuk memperkirakan prevalensi promosi di YouTube.
 
-**Apakah penilaian AI digunakan?** Usulan AI disimpan terpisah dari lembar manusia. Usulan tersebut tidak digunakan untuk training, penentuan threshold, atau perhitungan metrik penelitian.
+**Apakah penilaian AI digunakan?** Saya memakai label AI untuk melatih model sementara dan mencoba validasi silang. Ketika daftar penilaian selesai, saya melatih model baru dari awal dengan jawaban manusia. Uji akhir hanya menggunakan label manusia.
 
 **Bagaimana memeriksa data leakage?** Video, ID komentar dan teks diperiksa lintas kelompok. Kosakata dan skala fitur dipelajari ulang pada bagian latih setiap fold. Model tidak memakai nama penulis. Nama yang sama bisa muncul di beberapa video.
 

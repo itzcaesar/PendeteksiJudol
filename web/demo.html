@@ -11,9 +11,13 @@
 {% include "navigasi.html" %}
 <main>
 <h1>Periksa komentar YouTube</h1>
-{% if manual %}
+{% if ada_model %}
+{% if model_ai %}
+<p><b>Model sementara dengan label AI.</b> Gunakan untuk mencoba prediksi. Hasilnya belum diuji dengan penilaian manusia.</p>
+{% else %}
 <p>Model ini dilatih dengan label dari penilai manusia.</p>
-<p>Apakah komentarnya mengajak orang berjudi atau justru memperingatkan mereka? Pilih contoh <b>Larangan</b> untuk melihat kapan aturan konteks mengubah prediksi model.</p>
+{% endif %}
+<p>Coba contoh <b>Ajakan</b> dan <b>Larangan</b>. Bandingkan prediksi model dengan keputusan akhir setelah sistem memeriksa konteks komentar.</p>
 <form id="demo">
 <div class="baris"><label for="teks">Teks komentar</label><output id="panjang">0 / 1.500</output></div>
 <textarea id="teks" required maxlength="1500" rows="4" placeholder="Tulis komentar tanpa informasi pribadi…" autocomplete="off"></textarea>
