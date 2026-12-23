@@ -53,7 +53,8 @@ def jelaskan(model, teks):
 def utama():
     if sys.stdout.encoding and sys.stdout.encoding.lower() != "utf-8":
         sys.stdout.reconfigure(encoding="utf-8")
-    model = joblib.load(paths.MODEL)
+    model = joblib.load(paths.model_demo())
+    print("Sumber model:", paths.model_demo().name)
     print("Nilai positif menaikkan z, nilai negatif menurunkannya.")
     print("Ambang skor 0,5. Skor belum divalidasi sebagai peluang nyata.")
     for komentar in sys.argv[1:] or CONTOH:

@@ -19,13 +19,13 @@ def prediksi_tanpa_fitur(data, dikeluarkan):
         return feature_matrix(teks)[:, dipakai]
 
     prediksi = np.zeros(len(data), dtype=int)
-    for latih, validasi in bagi_video(data, "auto_label"):
+    for latih, validasi in bagi_video(data, "label"):
         contoh = data.iloc[latih]
         model = buat_model()
         # Ganti hanya cabang fitur buatan. TF-IDF dan bobot video tetap sama.
         model[0].set_params(hand=make_pipeline(FunctionTransformer(fitur_tersisa), StandardScaler()))
-        bobot = bobot_video(contoh, "auto_label")
-        model.fit(contoh.text, contoh.auto_label, logisticregression__sample_weight=bobot)
+        bobot = bobot_video(contoh, "label")
+        model.fit(contoh.text, contoh.label, logisticregression__sample_weight=bobot)
         prediksi[validasi] = model.predict(data.iloc[validasi].text)
     return prediksi
 
@@ -41,5 +41,5 @@ def audit_fitur(data, nilai_fitur, kelas_model):
         "TF-IDF + 9 fitur": kelas_model,
         "TF-IDF + 7 fitur (tanpa fancy dan caps_brand)": tanpa_dua,
     }
-    hasil = {nama: hitung_metrik(data.auto_label, prediksi) for nama, prediksi in percobaan.items()}
+    hasil = {nama: hitung_metrik(data.label, prediksi) for nama, prediksi in percobaan.items()}
     return pd.DataFrame.from_dict(hasil, orient="index").round(4)

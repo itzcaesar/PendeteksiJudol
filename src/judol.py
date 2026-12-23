@@ -173,7 +173,8 @@ def utama():
         return
 
     import joblib
-    model = joblib.load(paths.MODEL)
+    model = joblib.load(paths.model_demo())
+    print("Sumber model:", paths.model_demo().name)
     for teks in sys.argv[1:]:
         skor = model.predict_proba([teks])[0, 1]
         label, alasan = keputusan_akhir(teks, skor)

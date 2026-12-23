@@ -9,7 +9,7 @@ Gunakan kolom terakhir untuk latihan lisan. [Panduan tugas besar](PANDUAN_TUGAS_
 | Pengulangan gaya huruf, kapital dan spasi bisa tersebar ke dua bagian. | [data.py](../src/data.py) membentuk kunci dari teks hasil normalisasi dan merapikan spasi. Teks asli tetap dipakai untuk menghitung ciri visual. | “Saya mencocokkan isi tulisan sebelum membagi data. Huruf asli masih penting untuk mengenali penyamaran.” |
 | Teks yang sudah dinilai bisa kalah oleh duplikat otomatis. | `teks_unik` mendahulukan label manusia. Bila dua ID berteks setara memiliki koreksi berbeda, proses berhenti dan menampilkan ID konflik. | “Saya mempertahankan keputusan pemeriksa. Kalau dua penilaian bertentangan, saya harus menyelesaikannya dulu.” |
 | Komentar satu video bisa muncul di sisi latih dan sisi uji. | [label.py](../src/label.py) menetapkan satu dari lima fold video untuk pengujian. `split` disimpan. Sebanyak 56 isi teks muncul di kedua kelompok video. Sistem hanya mempertahankannya di bagian uji. [scrape.py](../src/scrape.py) melewati video uji saat menambah komentar. | “Saya ingin mengetahui apakah pola dari video lain dapat dikenali. Karena itu saya memisahkan sumber video dan mengecek ulang duplikat isi.” |
-| Dari 300 komentar yang dulu dipilih, hanya satu yang ditandai oleh aturan. | [review.py](../src/review.py) memilih 2 komentar yang dinilai berbeda oleh model dan aturan, 36 yang ditandai keduanya, serta 262 komentar acak dari kelompok negatif. | “Kalau aturan dan model sama-sama salah, saya masih punya kesempatan menemukannya.” |
+| Pemilihan sampel dapat memengaruhi hasil. | Daftar pertama memuat dua perbedaan prediksi, 36 dugaan positif, dan 262 komentar acak lainnya. [review.py](../src/review.py) mengambil tambahan secara acak tanpa memakai prediksi. | “Saya tetap menyisihkan video terpisah untuk penilaian akhir.” |
 | Pemeriksa bisa mengikuti label awal. | Urutan komentar diacak. Penilai hanya melihat isi komentar. [nilai.py](../src/nilai.py) menampilkan komentar satu per satu, menerima 0 atau 1, menyimpan jawaban langsung, dan bisa melewati kasus ragu. | “Pemeriksa membaca teks tanpa mengetahui jawaban sistem.” |
 | Pemeriksaan yang dipilih karena model ragu dipakai sebagai tes akhir. | `review.csv` untuk pengembangan, `test.csv` untuk penilaian akhir. Jawaban uji tidak digabung ke data latih. Kecocokan ID dan teks diperiksa sebelum pengujian. | “Latihan dan ujian punya tujuan berbeda. Saya tidak memperbaiki model memakai kunci jawaban ujian.” |
 | Data uji belum dinilai. | [evaluate.py](../src/evaluate.py) menahan laporan `human_test` sampai semua jawaban uji lengkap, sedikitnya 20 teks, dan kedua kelas tersedia di data latih serta uji. | “Saya sudah menyediakan proses uji. Saat ini saya belum punya angka terhadap penilaian manusia.” |
@@ -30,10 +30,10 @@ Gunakan kolom terakhir untuk latihan lisan. [Panduan tugas besar](PANDUAN_TUGAS_
 | Masalah lama | Perubahan | Cara menjelaskan saat presentasi |
 | --- | --- | --- |
 | Sebagian besar contoh positif berasal dari sedikit video. | [train.py](../src/train.py) membagi bobot positif sama besar antarvideo pada setiap pelatihan. Fitur dan bobot dipelajari dari bagian latih setiap fold. | “Satu video dengan banyak promosi tidak lagi menguasai total bobot positif. Namun satu label yang keliru pada video kecil bisa menjadi lebih berpengaruh.” |
-| Koreksi manusia bisa masuk ke eksperimen yang disebut label aturan. | Validasi silang menggunakan `auto_label` pada sisi latih dan uji. Model pemakaian dan pengujian manusia memakai `label` pengembangan yang sudah mencakup koreksi. | “Saya membedakan kemampuan meniru aturan dengan kemampuan memprediksi penilaian pemeriksa.” |
-| Model akhir memakai seluruh data, termasuk baris uji. | Model tersimpan hanya dilatih pada 8.465 teks pengembangan. Validasi lima fold juga hanya memakai 41 video tersebut. | “Sepuluh video saya sisihkan dari pelatihan model baru.” |
-| Metrik dari pembagian berbeda mudah tertukar. | [results.csv](../artifacts/results.csv) melaporkan matriks kesalahan, F1 gabungan, rata-rata F1, dan simpangan baku. Model berbobot, tanpa bobot video, dan keputusan akhir dilaporkan terpisah. | “Saya bisa mengecek apakah penambahan komponen mengubah hasil. Pada data ini ketiganya menghasilkan metrik yang sama.” |
-| Materi demo menampilkan angka dan alur lama. | [Notebook](../pipeline.ipynb) membaca hasil terakhir secara bawaan. Grafik memakai F1 gabungan. Demo memisahkan kelas model dari keputusan akhir. | “Saya dapat memperagakan sistem tanpa mengambil ulang komentar atau menimpa model.” |
+| Label otomatis bisa masuk ke training lewat baris yang belum diperiksa. | [data.py](../src/data.py) mengosongkan label pada baris yang belum dinilai ketika membaca data lama. Hanya jawaban final pengembangan yang dipakai model dan validasi silang. | “Semua target yang dipelajari berasal dari penilai.” |
+| Risiko data uji dipakai untuk training. | Training memeriksa status pengembangan dan jawaban manusia. Evaluasi memeriksa ID, video, dan teks lintas kelompok. | “Sepuluh video uji saya sisihkan dari pelatihan model.” |
+| Metrik dari percobaan berbeda mudah tertukar. | Laporan manual memakai berkas hasil_manual.csv dan fold_manual.csv. Berkas results.csv dan folds.csv tetap tersedia sebagai arsip. | “Saya membedakan hasil validasi silang dan uji akhir.” |
+| Sumber model demo kurang jelas. | [Notebook](../pipeline.ipynb) menghitung ulang hasil dari CSV. Aplikasi menampilkan sumber model. | “Saya bisa menunjukkan kapan demo memakai model manual.” |
 
 ## 4. Bukti yang tersedia dan batasnya
 
@@ -52,7 +52,7 @@ Gunakan kolom terakhir untuk latihan lisan. [Panduan tugas besar](PANDUAN_TUGAS_
 
 ## 6. Audit data leakage
 
-**Kesimpulan untuk presentasi.** “Saya memisahkan video sebelum training dan memeriksa ulang duplikat. Masalah utamanya ada pada acuan evaluasi. Dua ciri yang dibaca model juga membentuk label otomatis. Jadi F1 97,30% menunjukkan seberapa baik sistem mengikuti aturan. Untuk tahu seberapa sering sistem mengenali promosi yang sebenarnya, saya masih memerlukan penilaian manusia.”
+**Audit berikut mendokumentasikan eksperimen otomatis sebelum perbaikan.** Temuan bahwa dua ciri bisa meniru semua label aturan mendorong perubahan ke label manusia. Jalankan sel 21 dan 46 di notebook terbaru untuk hasil manual. Angka audit lama tetap berguna sebagai pembanding.
 
 ### Apakah data uji ikut dipelajari?
 
@@ -87,18 +87,18 @@ Pada data pengembangan, kondisi `fancy >= 5` atau `caps_brand > 0` menghasilkan 
 
 Tiga model menggunakan fold, bobot kelas, bobot video, dan threshold yang sama. Skor dihitung sebelum aturan konteks diterapkan. Ketergantungan pada dua fitur sangat besar untuk data ini. Menghapus fitur tersebut dari aplikasi tidak menyelesaikan masalah acuan.
 
-Buka [sel 39](BELAJAR_PIPELINE.html#sel-39) dan [sel 40](BELAJAR_PIPELINE.html#sel-40) untuk tiga baris pertama. Untuk mengulang baris terakhir setelah sel 40, jalankan kode berikut di notebook.
+Buka [sel 39](BELAJAR_PIPELINE.html#sel-39) dan [sel 40](BELAJAR_PIPELINE.html#sel-40) untuk contoh perhitungan lama. Setelah validasi manual selesai, kode berikut menguji penghapusan empat fitur dengan acuan manusia.
 
 ```python
 from audit import prediksi_tanpa_fitur
 
-tanpa_empat = prediksi_tanpa_fitur(pengembangan, ["fancy", "caps_brand", "keywords", "brand_num"])
-print(ukur_prediksi(pengembangan.auto_label, tanpa_empat))
+tanpa_empat = prediksi_tanpa_fitur(data_manual, ["fancy", "caps_brand", "keywords", "brand_num"])
+print(ukur_prediksi(data_manual.label, tanpa_empat))
 ```
 
 ### Apa yang perlu dilakukan sebelum menyebut hasil uji akhir?
 
-1. Gunakan `review.csv` untuk koreksi pengembangan saja. Pemilihannya sengaja memprioritaskan kasus yang sulit atau positif.
+1. Gunakan `review.csv` untuk training pengembangan saja. Daftar pertama sengaja memprioritaskan kasus yang sulit atau positif.
 2. Tetapkan aturan, fitur, model, dan threshold sebelum melihat hasil uji. Percobaan threshold di sel 44 bersifat eksploratif.
 3. Minta penilai menyelesaikan `test.csv` tanpa melihat prediksi. Laporkan hasil manusia terpisah dari validasi label otomatis.
 4. Seluruh video awal pernah dianalisis pada versi lama. Untuk bukti yang lebih kuat, kumpulkan video baru setelah rancangan ditetapkan. Jika hasil uji dipakai untuk merevisi model, gunakan kumpulan baru untuk evaluasi akhir berikutnya.

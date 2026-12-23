@@ -10,3 +10,6 @@ kode_penilai.txt
 *.tar.gz
 data/
 artifacts/model.joblib
+artifacts/model_manual.joblib
+artifacts/hasil_manual.csv
+artifacts/fold_manual.csv

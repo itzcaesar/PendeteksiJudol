@@ -10,7 +10,7 @@ def buat_label():
     komentar = baca_csv("comments.csv").drop_duplicates("cid")
     komentar = komentar[komentar.text.str.strip().ne("")].copy()
     komentar["auto_label"] = komentar.text.map(label_aturan)
-    komentar["label"] = komentar.auto_label
+    komentar["label"] = ""
     komentar["checked"] = 0
     komentar["split"] = "dev"
     periksa_label(komentar)

@@ -7,7 +7,7 @@ from sklearn.pipeline import FeatureUnion, make_pipeline
 from sklearn.preprocessing import FunctionTransformer, StandardScaler
 
 import paths
-from data import data_pengembangan, periksa_data_latih
+from data import data_latih_manual, periksa_data_latih
 from judol import clean, feature_matrix
 
 
@@ -39,20 +39,45 @@ def bobot_video(data, kolom_label):
     return bobot
 
 
-def latih_model(data_latih, kolom_label="label"):
+def latih_model(data_latih):
     periksa_data_latih(data_latih)
     model = buat_model()
-    bobot = bobot_video(data_latih, kolom_label)
-    model.fit(data_latih.text, data_latih[kolom_label], logisticregression__sample_weight=bobot)
+    bobot = bobot_video(data_latih, "label")
+    model.fit(data_latih.text, data_latih.label, logisticregression__sample_weight=bobot)
+    return model
+
+
+def versi_latih(data):
+    """Tandai isi data tanpa menyertakan komentar atau ID dalam laporan."""
+    kolom = ["cid", "video_id", "text", "label"]
+    return joblib.hash(data[kolom].sort_values("cid").to_dict("list"))
+
+
+def simpan_model_manual():
+    data_latih = data_latih_manual()
+    print(f"Melatih model dengan {len(data_latih)} label manual dari {data_latih.video_id.nunique()} video.")
+    model = latih_model(data_latih)
+    model.versi_latih_ = versi_latih(data_latih)
+    paths.ARTIFACTS.mkdir(exist_ok=True)
+    sementara = paths.MODEL_MANUAL.with_suffix(".tmp")
+    joblib.dump(model, sementara)
+    sementara.replace(paths.MODEL_MANUAL)
+    print("Model tersimpan di artifacts/model_manual.joblib. Buka ulang demo untuk memakainya.")
+
+
+def model_penelitian(data_latih):
+    """Gunakan model menu 5 jika tersedia. Notebook juga bisa melatih langsung di memori."""
+    periksa_data_latih(data_latih)
+    if not paths.MODEL_MANUAL.exists():
+        return latih_model(data_latih)
+    model = joblib.load(paths.MODEL_MANUAL)
+    if getattr(model, "versi_latih_", None) != versi_latih(data_latih):
+        raise ValueError("Label atau teks latih berubah. Jalankan menu 5 sebelum evaluasi.")
     return model
 
 
 if __name__ == "__main__":
-    data_latih = data_pengembangan()
-    print(f"Melatih model pada {len(data_latih)} teks dari {data_latih.video_id.nunique()} video.")
-    model = latih_model(data_latih)
-    paths.ARTIFACTS.mkdir(exist_ok=True)
-    sementara = paths.MODEL.with_suffix(".tmp")
-    joblib.dump(model, sementara)
-    sementara.replace(paths.MODEL)
-    print("Model tersimpan di artifacts/model.joblib")
+    try:
+        simpan_model_manual()
+    except (ValueError, FileNotFoundError) as masalah:
+        raise SystemExit(str(masalah))

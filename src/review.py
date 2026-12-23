@@ -1,44 +1,14 @@
 """Pilih komentar pengembangan untuk dinilai tanpa memperlihatkan prediksi."""
 import argparse
 
-import numpy as np
-import pandas as pd
-
 import paths
-from data import baca_penilaian, lembar_kosong, bagi_video, data_pengembangan, baca_csv
-from judol import AMBANG
-from train import latih_model
+from data import baca_penilaian, lembar_kosong, data_pengembangan, baca_csv
 
 
-def skor_validasi(pengembangan):
-    """Setiap skor berasal dari model yang belum melihat video asal komentar."""
-    daftar_skor = np.empty(len(pengembangan))
-    for indeks_latih, indeks_validasi in bagi_video(pengembangan, "label"):
-        model = latih_model(pengembangan.iloc[indeks_latih])
-        daftar_teks = pengembangan.text.iloc[indeks_validasi]
-        daftar_skor[indeks_validasi] = model.predict_proba(daftar_teks)[:, 1]
-    return daftar_skor
-
-
-def pilih_komentar(data, daftar_skor, jumlah):
-    """Utamakan kasus yang berbeda, ragu, dan positif sebelum mengisi sisanya secara acak."""
-    sisa = data.assign(skor_model=daftar_skor)
-    sisa = sisa[sisa.checked == 0]
-    label_model = sisa.skor_model >= AMBANG
-    berbeda = sisa[sisa.auto_label != label_model]
-    sisa = sisa.drop(berbeda.index)
-
-    ragu = sisa[sisa.skor_model.between(0.2, 0.8)]
-    sisa = sisa.drop(ragu.index)
-    positif = sisa[sisa.auto_label == 1]
-    negatif = sisa[sisa.auto_label == 0].sample(frac=1, random_state=42)
-    pilihan = pd.concat([
-        berbeda.assign(alasan="berbeda"),
-        ragu.assign(alasan="ragu"),
-        positif.assign(alasan="positif"),
-        negatif.assign(alasan="acak"),
-    ])
-    return pilihan.head(jumlah)
+def pilih_komentar(data, jumlah):
+    """Ambil sampel acak tanpa memakai prediksi atau label otomatis."""
+    sisa = data.loc[data.checked == 0]
+    return sisa.sample(n=min(jumlah, len(sisa)), random_state=42)
 
 
 def periksa_daftar_lama(ganti):
@@ -52,7 +22,7 @@ def periksa_daftar_lama(ganti):
     sebelumnya = baca_csv("review.csv")
     tersimpan = baca_csv("labeled.csv")
     jawaban = baca_penilaian("review.csv", tersimpan[tersimpan.split == "dev"])
-    label_tersimpan = tersimpan[tersimpan.checked == 1].set_index("cid").label
+    label_tersimpan = tersimpan[tersimpan.checked == 1].set_index("cid").label.astype(int)
     label_lama = jawaban.cid.map(label_tersimpan)
     if label_lama.isna().any() or not label_lama.eq(jawaban.label).all():
         raise ValueError("Ada koreksi belum tersimpan. Jalankan python src/label.py dahulu.")
@@ -78,8 +48,7 @@ def utama():
     if pengembangan.checked.all():
         print("Seluruh data pengembangan sudah diperiksa.")
         return
-    daftar_skor = skor_validasi(pengembangan)
-    pilihan = pilih_komentar(pengembangan, daftar_skor, opsi.jumlah)
+    pilihan = pilih_komentar(pengembangan, opsi.jumlah)
     lembar_kosong(pilihan).to_csv(paths.DATA / "review.csv", index=False, encoding="utf-8-sig")
     print(f"{len(pilihan)} komentar siap dinilai. Buka menu 4 untuk mulai.")
 

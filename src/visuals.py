@@ -74,7 +74,7 @@ def grafik_perbandingan(daftar_skor):
     sumbu.grid(axis="x", color="#33474C")
     sumbu.spines[:].set_visible(False)
     sumbu.tick_params(length=0, colors=TINTA, pad=7)
-    sumbu.set_title("F1 gabungan per metode  ·  Acuan aturan", loc="left",
+    sumbu.set_title("F1 per metode  ·  Label manual", loc="left",
                    weight="bold", color=TINTA, pad=14)
     sumbu.invert_yaxis()
     gambar.tight_layout()

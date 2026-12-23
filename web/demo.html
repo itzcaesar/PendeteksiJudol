@@ -11,6 +11,7 @@
 {% include "navigasi.html" %}
 <main>
 <h1>Periksa komentar YouTube</h1>
+<p>{% if manual %}Model ini dilatih dengan label dari penilai manusia.{% else %}Demo ini masih memakai model lama yang dilatih dengan label otomatis.{% endif %}</p>
 <p>Apakah komentarnya mengajak orang berjudi atau justru memperingatkan mereka? Pilih contoh <b>Larangan</b> untuk melihat kapan aturan konteks mengubah prediksi model.</p>
 <form id="demo">
 <div class="baris"><label for="teks">Teks komentar</label><output id="panjang">0 / 1.500</output></div>

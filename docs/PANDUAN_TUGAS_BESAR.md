@@ -1,6 +1,6 @@
 # Panduan Tugas Besar Pendeteksi Judol
 
-Mulai dengan naskah singkat ini. Tunjukkan dua prediksi yang berbeda dari keputusan model mentah. Lalu hitung F1 dari tabel di bagian 5. [Penjelasan tiap perubahan](TINJAUAN.md) dan [petunjuk menjalankan proyek](../README.md) tersedia terpisah.
+Mulai dari [petunjuk pelabelan dan training](../README.md). Buka [pipeline.ipynb](../pipeline.ipynb) dan pilih **Run All** setelah menyimpan jawaban. Gunakan sel 10 untuk jumlah data latih, 15 untuk validasi, 21 untuk uji akhir, 23 untuk demo, dan 46 untuk penutup. Angka lama di panduan ini adalah contoh latihan dari eksperimen label otomatis.
 
 ## 1. Pembukaan sekitar satu menit
 
@@ -8,11 +8,11 @@ Mulai dengan naskah singkat ini. Tunjukkan dua prediksi yang berbeda dari keputu
 >
 > Saya mengolah 11.139 komentar dari 51 video. Setelah normalisasi dan penghapusan duplikat, ada 10.617 teks unik. Saya menggunakan 41 video untuk pengembangan dan menyisihkan 10 video untuk pengujian manusia.
 >
-> Saya membandingkan aturan, beberapa model pembelajaran mesin, dan kombinasi model dengan aturan konteks. Dalam validasi silang per video, sistem akhir menemukan seluruh 36 teks positif menurut aturan dan menandai dua teks tambahan. F1 gabungannya 0,9730.
+> Pada percobaan awal, dua pola dalam teks sudah cukup untuk menebak semua label yang dibuat aturan. Karena itu saya mengganti acuan penelitian dengan penilaian manusia. Sekarang hanya komentar pengembangan yang sudah dinilai yang dipakai untuk melatih model.
 >
-> Angka ini mengukur kesesuaian dengan aturan pembuat label. Evaluasi menggunakan penilaian manusia masih menunggu anotasi. Karena itu, pemakaian yang saya usulkan adalah membantu pemeriksa memilih komentar yang perlu ditinjau.
+> Saya membandingkan tujuh metode dengan validasi silang per video. Untuk uji akhir saya menyisihkan video lain. Penilai membaca komentarnya tanpa melihat prediksi model.
 
-Gunakan naskah ini selama status data masih sama. Sesudah anotasi, perbarui jumlah dan hasil berdasarkan `results.csv`.
+Jika penilaian belum selesai, sampaikan tahap yang sudah kamu capai. Setelah selesai, bacakan ringkasan sel 46. Gunakan baris **Uji akhir** untuk kesimpulan. Jangan menyebut hasil validasi sebagai hasil pengujian video terpisah.
 
 ### Cara menjelaskan fitur dalam 20 detik
 
@@ -24,7 +24,9 @@ Buka [latihan fitur di sel 7](BELAJAR_PIPELINE.html#sel-7). Bandingkan contoh 1 
 
 Buka [pipeline.ipynb](../pipeline.ipynb) di folder utama. Tampilkan bagian 4 untuk confusion matrix, bagian 5 untuk tujuh metode, dan bagian 6 untuk demo. Gunakan [menu terminal](../menu.py) dengan perintah `python menu.py` jika ingin beralih dari notebook. Pilihan 8 membuka metrik dan 9 menerima komentar bebas. Tekan Enter pada kolom komentar untuk enam contoh.
 
-### Jika diminta menjelaskan prosesnya
+### Latihan dengan contoh lama dari label otomatis
+
+Untuk presentasi, sesuaikan jawaban dan angka berikut dengan hasil manual di notebook. Pada data manual, periksa kembali fold, fitur, dan nilai threshold yang berpengaruh.
 
 Gunakan nomor sel di [panduan belajar](BELAJAR_PIPELINE.html). Nomor ini menghitung sel teks dan kode dari atas. Angka dalam kurung siku di Jupyter hanya menunjukkan urutan eksekusi kode.
 
@@ -85,10 +87,10 @@ Istilah teknis yang perlu diingat adalah *text preprocessing* untuk membersihkan
 | [scrape.py](../src/scrape.py) | “Saya memakai yt-dlp untuk mencari ID video dan pengunduh komentar untuk mengambil komentar terbaru. ID komentar yang pernah disimpan dilewati. Sumber yang sudah dicadangkan untuk uji juga dilewati.” |
 | [judol.py](../src/judol.py) | “Saya menormalkan Unicode dengan NFKC, menyatukan rangkaian huruf terpisah dan mengecilkan huruf. Contohnya 𝘿𝙊𝙍𝘼𝟳𝟳 menjadi dora77. Saya tetap menyimpan teks asli agar ciri kapital dan dekorasi tidak hilang.” |
 | [label.py](../src/label.py) dan [data.py](../src/data.py) | “Saya memberi label awal melalui aturan. Ini disebut weak supervision karena label tersebut dapat salah. Saya mengelompokkan komentar menurut video dan memeriksa duplikat dari teks bersih.” |
-| [review.py](../src/review.py) | “Saya mendahulukan komentar yang dinilai berbeda oleh model dan aturan. Berikutnya saya pilih komentar dengan skor 0,2–0,8 dan komentar yang ditandai oleh keduanya. Sisanya dipilih secara acak dari kelompok negatif.” |
+| [review.py](../src/review.py) | “Daftar awal memprioritaskan kasus sulit dan dugaan positif. Daftar tambahan dipilih secara acak dari komentar yang belum dinilai.” |
 | [nilai.py](../src/nilai.py) | “Pemeriksa melihat teks tanpa label otomatis atau skor. Jawaban pengembangan dan uji disimpan terpisah.” |
-| [train.py](../src/train.py) | “Saya melatih regresi logistik dengan fitur teks dan sembilan ciri tambahan. Saya menyeimbangkan dua kelas dan membagi pengaruh komentar positif antarvideo. Model tersimpan memakai seluruh bagian pengembangan.” |
-| [evaluate.py](../src/evaluate.py) | “Saya mengukur kesesuaian terhadap aturan dengan membagi video pengembangan dalam lima fold. Pengujian menggunakan label manusia adalah eksperimen terpisah yang menunggu penilaian selesai.” |
+| [train.py](../src/train.py) | “Saya melatih Logistic Regression dengan TF-IDF dan sembilan ciri tambahan. Saya memakai label manusia, menyeimbangkan kelas dan membagi pengaruh contoh positif antarvideo.” |
+| [evaluate.py](../src/evaluate.py) | “Saya memisahkan validasi silang pengembangan dari uji akhir. Keduanya memakai label manusia. Aturan menjadi salah satu metode yang dibandingkan.” |
 | [pipeline.ipynb](../pipeline.ipynb) dan [jelaskan.py](../src/jelaskan.py) | “Notebook menampilkan distribusi, korelasi, grafik dan prediksi. Skrip demo memperlihatkan perhitungan satu keputusan.” |
 
 ### Mengapa jumlah komentar terus berubah?
@@ -102,7 +104,7 @@ Istilah teknis yang perlu diingat adalah *text preprocessing* untuk membersihkan
 | Pengembangan | 8.465 | Berasal dari 41 video. Ada 36 label positif otomatis dan 8.429 negatif. |
 | Data uji | 2.152 | Berasal dari 10 video. Hasil penilaian belum tersedia. |
 
-Kolom `auto_label` menyimpan label aturan. `label` menyimpan target pelatihan yang dapat dikoreksi. `checked=1` menandakan pemeriksaan selesai. `split` menunjukkan peran video. Jika teks bersih yang sama muncul pada kedua kelompok video, sistem hanya mempertahankannya di bagian uji.
+Kolom `auto_label` menyimpan label aturan. Hanya `label` dari baris dengan `checked=1` yang digunakan untuk training. `split` menunjukkan peran video. Jika teks bersih yang sama muncul pada kedua kelompok video, sistem hanya mempertahankannya di bagian uji.
 
 ## 4. Apa yang dipelajari model?
 
@@ -145,7 +147,7 @@ Penggantian angka seperti `4 → a` dilakukan saat memeriksa kata kunci dan kont
 
 Ini mengurangi dominasi satu sumber tetapi memperbesar pengaruh satu label keliru di video yang jarang muncul. Karena itu perbandingan tanpa bobot video tetap disediakan.
 
-## 5. Menjelaskan hasil evaluasi
+## 5. Latihan menghitung metrik dengan arsip label otomatis
 
 Lima fold pengembangan masing-masing memuat 12, 1, 2, 4 dan 17 positif otomatis. Pada tiap putaran, empat fold dipakai untuk belajar dan satu untuk menguji. **Tabel menggunakan acuan aturan**, termasuk untuk membandingkan metode yang mungkin mengandalkan ciri yang sama dengan aturan.
 

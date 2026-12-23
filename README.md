@@ -4,6 +4,21 @@ Proyek ini menandai komentar YouTube yang diduga mempromosikan judi online. Mode
 
 ## Mulai dari mana?
 
+**Untuk dataset yang sudah ada, langsung buka [Mulai Penilaian.cmd](Mulai%20Penilaian.cmd).** Daftar asli berisi 300 komentar pengembangan. Pelabelan di halaman demo hanya untuk latihan. Draf latihan dan draf penelitian disimpan terpisah.
+
+### Langkah penelitian dengan label manual
+
+1. **Nilai daftar pengembangan.** Baca isi komentar. Tekan **1** untuk promosi, **0** untuk bukan promosi, atau **S** jika masih ragu. Pilih **Simpan draf & keluar** bila ingin istirahat. Buka kembali berkas yang sama untuk melanjutkan.
+2. **Selesaikan daftar.** Klik **Tinjau yang dilewati**, lalu **Simpan label ke CSV** dan **Simpan & keluar**. Buka [Menu.cmd](Menu.cmd) atau jalankan `python menu.py` dari folder proyek. Pastikan angka pengembangan mencapai 300/300 dan tidak ada draf. Hindari menu 3 selama daftar awal masih dikerjakan.
+3. **Pilih menu 5.** Program melatih Logistic Regression dengan label manusia dan menyimpan `artifacts/model_manual.joblib`. Jika baru daftar pertama yang selesai, 300 jawaban masuk training. Sebanyak 8.165 komentar lain tetap di luar training. Buka ulang demo supaya model baru dimuat.
+4. **Periksa validasi sebelum menguji.** Di [pipeline.ipynb](pipeline.ipynb), pilih **Run All**. Buka sel 10 untuk jumlah label per kelas, 15 untuk confusion matrix dan 19 untuk tujuh metode. Gunakan sel 40 dan 44 untuk memeriksa pengaruh fitur dan threshold. Pilih rancangan akhir sebelum menilai komentar uji.
+5. **Pilih menu 6.** Nilai 2.152 komentar dari 10 video uji tanpa melihat prediksi. Kamu boleh berhenti dan melanjutkan dengan draf. Setelah selesai, simpan ke CSV seperti langkah 2.
+6. **Pilih menu 7 lalu 8.** Menu 7 menyimpan laporan. Menu 8 menampilkan hasil. Pilih **Restart Kernel and Run All** di notebook. Gunakan sel **21** untuk hasil uji dan **46** untuk ringkasan presentasi.
+
+Jika data latih baru memiliki satu kelas atau terlalu sedikit video untuk validasi, pilih **2** untuk menggabungkan jawaban lama, **3** untuk memilih daftar baru, lalu **4** dan **5**. Daftar pertama sengaja memuat dugaan positif dan kasus sulit. Daftar tambahan diambil secara acak. Tidak perlu menilai seluruh 8.465 komentar pengembangan untuk mulai melatih model.
+
+Jika temanmu menilai di komputer lain, gunakan salinan proyek dengan pembagian data yang sama. Minta dia mengirimkan `review.csv` atau `test.csv` yang sudah selesai melalui jalur privat. Simpan cadangan sebelum mengganti berkas yang sesuai di `data/`. Jangan mengedit daftar yang sama di dua komputer sekaligus. Periksa sel 10 setelah menyalin hasil.
+
 | Tujuan | Buka |
 | --- | --- |
 | Presentasi tugas besar | [pipeline.ipynb](pipeline.ipynb). Lihat bagian 4 untuk confusion matrix, bagian 5 untuk perbandingan metode, dan bagian 6 untuk demo. |
@@ -19,9 +34,9 @@ Proyek ini menandai komentar YouTube yang diduga mempromosikan judi online. Mode
 
 Gunakan Python 3.12. Buka terminal di folder proyek, lalu jalankan `python -m pip install -r requirements.txt`.
 
-Notebook sudah menyimpan hasil evaluasi. Kamu bisa membacanya langsung setelah clone. Untuk menjalankan demo dengan model yang sama, salin folder `data/` dan `artifacts/model.joblib` dari cadangan pribadi. Keduanya tidak masuk Git. Kalau ingin membuat dataset sendiri, ikuti langkah di bagian akhir.
+Data lokal, draf, model dan laporan manual tidak masuk Git. Setelah clone, pulihkan `data/` dari cadangan pribadi atau buat dataset baru. Demo menggunakan `artifacts/model_manual.joblib` jika tersedia. Jika hanya ada `artifacts/model.joblib`, halaman memberi tahu bahwa contoh berasal dari model otomatis lama.
 
-Untuk menjalankan ulang 46 sel, buka notebook dari folder proyek setelah data dan model tersedia, lalu pilih **Run All**. Sel 12 membaca laporan tujuh metode. Ubah `HITUNG_ULANG` menjadi `True` untuk menghitung ulang ketujuhnya. Sel 38 melatih ulang sistem utama pada lima fold. Sel 40 mengulang pelatihan tanpa dua fitur pembentuk label. Kedua percobaan berjalan di memori. Model tersimpan dan draf penilaian tetap utuh.
+Notebook menghitung langsung dari CSV. Jika tidak ada model manual tersimpan, notebook dapat melatih model di memori setelah penilaian pengembangan selesai. Jika data latih berbeda dari versi model tersimpan, jalankan ulang menu 5. Jangan mengubah model berdasarkan hasil uji lalu memakai hasil dari video yang sama sebagai bukti pada data baru.
 
 Versi yang digunakan untuk model tersimpan adalah scikit-learn 1.9.1, pandas 3.1.1, NumPy 2.5.4, SciPy 1.18.1, dan joblib 1.6.0.
 
@@ -56,15 +71,15 @@ Draf pengembangan ada di `data/review.draf.json` dan draf pengujian di `data/tes
 
 ## Menu terminal
 
-Jalankan `python menu.py`. Jika daftar 300 komentar sudah tersedia, mulai dari **4**. Pilih **2** setelah menyimpan label ke CSV, lalu **5** untuk melatih ulang model. Untuk presentasi saja, pilih **8** atau **9**.
+Jalankan `python menu.py`. Dengan daftar yang tersedia, gunakan urutan **4 → 5 → validasi di notebook → 6 → 7 → 8**.
 
 | Menu | Fungsi |
 | --- | --- |
 | 1 | Ambil komentar YouTube untuk dataset utama. Video uji dilewati. |
 | 2 | Buat label otomatis dan gabungkan koreksi dari `review.csv`. Saat pertama kali dijalankan, pisahkan video untuk data uji. |
-| 3 | Pilih komentar yang perlu dinilai. Program memprioritaskan komentar yang diberi label berbeda oleh model dan aturan. |
+| 3 | Ambil sampel acak dari komentar pengembangan yang belum dinilai. |
 | 4 | Buka daftar komentar pengembangan di browser. |
-| 5 | Latih model dengan data pengembangan dan simpan hasilnya. |
+| 5 | Latih model dengan jawaban manual pengembangan saja dan simpan hasilnya. |
 | 6 | Nilai komentar uji setelah model, aturan, dan ambang keputusan ditetapkan. |
 | 7 | Jalankan 5-fold cross-validation. Jika data uji sudah lengkap, bandingkan hasil model dengan penilaian manual. |
 | 8 | Lihat precision, recall, F1-score dan confusion matrix. |
@@ -84,13 +99,13 @@ Jalankan `python menu.py`. Jika daftar 300 komentar sudah tersedia, mulai dari *
 | [src/pratinjau.py](src/pratinjau.py), [src/web.py](src/web.py), [src/dataset_demo.py](src/dataset_demo.py) | Menjalankan demo, memproses permintaan dari browser, dan memisahkan data latihan dari data asli. |
 | [web/](web) | HTML menyusun halaman. CSS mengatur tampilan. JavaScript merespons tindakan pengguna. CSS dan JavaScript ada di [web/static/](web/static). |
 | [docs/](docs) | Panduan belajar yang bisa dibaca tanpa menjalankan aplikasi. |
-| [artifacts/](artifacts) | [Hasil tiap metode](artifacts/results.csv), [hasil tiap fold](artifacts/folds.csv), dan model lokal. |
+| [artifacts/](artifacts) | Laporan manual lokal ada di `hasil_manual.csv` dan `fold_manual.csv`. [results.csv](artifacts/results.csv) dan [folds.csv](artifacts/folds.csv) adalah arsip eksperimen otomatis. |
 
 ## Cara membaca hasil
 
 F1 gabungan awal sebesar **97,30%** mengukur kesesuaian dengan label otomatis. Evaluasi berdasarkan label manual baru tersedia setelah semua komentar uji dinilai, dengan sedikitnya 20 komentar uji dan kedua kelas tersedia di data pengembangan serta data uji.
 
-Kolom `f1` dihitung dari gabungan semua prediksi. Kolom `f1_mean` adalah rata-rata F1 dari lima fold. Kolom `f1_std` menunjukkan seberapa besar perbedaan F1 antar-fold.
+Baris `cv_manual` merangkum validasi silang dengan label manusia. Kolom `f1` dihitung dari gabungan prediksi, `f1_mean` dari rata-rata lima fold dan `f1_std` dari simpangan bakunya. Baris `human_test` berisi hasil akhir pada video terpisah. Hasil yang belum tersedia tidak boleh dilaporkan sebagai nol.
 
 ## Membuat dataset baru
 
@@ -103,6 +118,7 @@ python src/review.py 300
 python src/anotasi.py
 python src/label.py
 python src/train.py
+python src/nilai.py test
 python src/evaluate.py
 ```
 

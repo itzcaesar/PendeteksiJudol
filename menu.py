@@ -77,25 +77,38 @@ def pilih_komentar():
         print("Sudah ada daftar komentar. Pastikan hasil penilaian sudah digabung lewat menu 2.")
         if not setuju("Ganti daftar lama dengan pilihan baru?"):
             return
-    print("Memilih komentar berdasarkan hasil 5-fold cross-validation…")
+    print("Memilih secara acak dari komentar pengembangan yang belum dinilai…")
     jalankan("review.py", str(jumlah), "--force")
 
 
 def tampilkan_hasil():
-    if not paths.RESULTS.exists():
-        print("Jalankan menu 7 dahulu.")
+    if not paths.HASIL_MANUAL.exists():
+        print("Belum ada laporan manual. Selesaikan menu 4, lalu jalankan menu 5 dan 7.")
         return
-    with paths.RESULTS.open(encoding="utf-8-sig") as berkas:
-        for baris in csv.DictReader(berkas):
-            if baris["model"] != "Model + aturan konteks":
-                continue
-            print("\nEvaluasi berdasarkan label manual" if baris["eval"] == "human_test" else "\nCross-validation dengan label otomatis")
+    from data import data_latih_manual, data_uji_manual
+    from train import versi_latih
+    try:
+        versi = versi_latih(data_latih_manual())
+        with paths.HASIL_MANUAL.open(encoding="utf-8-sig") as berkas:
+            laporan = [b for b in csv.DictReader(berkas) if b["model"] == "Model + aturan konteks"]
+        for baris in laporan:
+            if baris["versi_latih"] != versi:
+                print("Data latih berubah. Jalankan ulang menu 5 dan 7.")
+                return
+            uji = baris["eval"] == "human_test"
+            if uji and baris["versi_uji"] != versi_latih(data_uji_manual()):
+                print("Penilaian uji berubah. Jalankan ulang menu 7.")
+                return
+            print("\nUji akhir · label manual" if uji else "\nValidasi silang · label manual")
             for metrik in ["precision", "recall", "f1"]:
                 print(f"{metrik.capitalize():<12} {float(baris[metrik]):.2%}")
             print("\nConfusion matrix    Prediksi 0    Prediksi 1")
             print(f"Acuan 0             TN {baris['tn']:>7}    FP {baris['fp']:>7}")
             print(f"Acuan 1             FN {baris['fn']:>7}    TP {baris['tp']:>7}")
-    print("\nLihat bagian 4 dan 5 di pipeline.ipynb untuk penjelasan.")
+        if not any(b["eval"] == "human_test" for b in laporan):
+            print("Belum ada uji akhir. Selesaikan menu 6, lalu jalankan lagi menu 7.")
+    except (ValueError, OSError, KeyError) as masalah:
+        print("Laporan belum bisa ditampilkan.", masalah)
 
 
 def demo():
@@ -129,9 +142,9 @@ def menu():
   4  Nilai komentar pengembangan di browser
 
   Pelatihan dan evaluasi
-  5  Latih model
+  5  Latih model hanya dengan label manual
   6  Nilai komentar uji di browser
-  7  Hitung ulang hasil evaluasi
+  7  Hitung validasi silang dan uji akhir dengan label manual
 
   Presentasi
   8  Lihat metrik dan confusion matrix
@@ -156,10 +169,10 @@ def menu():
                 except KeyboardInterrupt:
                     print("Sesi dihentikan.")
         elif pilihan == "5":
-            if not paths.MODEL.exists() or setuju("Latih ulang dan ganti model tersimpan?"):
+            if not paths.MODEL_MANUAL.exists() or setuju("Latih ulang dan ganti model manual?"):
                 jalankan("train.py")
         elif pilihan == "7":
-            if setuju("Jalankan 5-fold cross-validation dan perbarui laporan?"):
+            if setuju("Hitung ulang laporan manual?"):
                 jalankan("evaluate.py")
         elif pilihan == "8":
             tampilkan_hasil()

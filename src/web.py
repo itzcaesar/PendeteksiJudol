@@ -31,7 +31,8 @@ def buat_aplikasi(domain, kode, nama, *, pratinjau=False):
         SESSION_COOKIE_SAMESITE="Strict", PERMANENT_SESSION_LIFETIME=timedelta(hours=8),
         MAX_CONTENT_LENGTH=16_384,
     )
-    model = joblib.load(paths.MODEL)
+    berkas_model = paths.model_demo()
+    model = joblib.load(berkas_model)
     kunci = Lock()
     batas = {}
 
@@ -77,7 +78,7 @@ def buat_aplikasi(domain, kode, nama, *, pratinjau=False):
 
     @app.get("/")
     def demo():
-        return render_template("demo.html", pratinjau=pratinjau)
+        return render_template("demo.html", pratinjau=pratinjau, manual=berkas_model == paths.MODEL_MANUAL)
 
     if pratinjau:
         from dataset_demo import pasang_dataset
