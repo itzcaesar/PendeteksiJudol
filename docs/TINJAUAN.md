@@ -22,11 +22,32 @@ Ambang tersebut merupakan pilihan praktis untuk penyaringan. Parafrasa bisa lolo
 
 Menu 5 dan 7 hanya menggunakan label manusia yang sudah disimpan ke CSV dengan checked = 1. Percobaan sementara menggunakan label_ai di lembar terpisah. Jangan menunjukkan usulan AI kepada penilai sebelum ia selesai menilai. Jangan menyalin label AI menjadi jawaban manusia. Usulan AI bisa keliru membaca humor, testimoni tersirat, atau komentar yang hanya menyebut nama.
 
-Pada percobaan pertama, 35 dari 300 label AI masih meragukan dan tetap disertakan. Hanya 4 video yang menyumbang 22 contoh positif, dengan 17 contoh dari satu video. F1 gabungan sebesar 73,08% menghitung seluruh prediksi validasi sekaligus. Rata-rata F1 sebesar 56,59% memberi tiap fold bobot sama, termasuk fold yang hanya berisi satu contoh positif. F1 latih 100% pada ketiga fold menunjukkan risiko overfitting. Periksa lagi dengan lebih banyak contoh positif dari beragam video dan label manusia.
+Pada percobaan pertama, 35 dari 300 label AI masih meragukan dan tetap disertakan. Hanya 4 video yang menyumbang 22 contoh positif, dengan 17 contoh dari satu video. Sebanyak 15 dari 22 label positif masih meragukan.
 
 Daftar awal memprioritaskan dugaan promosi dan contoh sulit. Proporsi kelas pada sampel ini belum mewakili seluruh komentar YouTube. Daftar berikut diambil secara acak dari komentar yang belum dinilai. Video uji dari proyek awal pernah dianalisis dalam pengembangan terdahulu. Kumpulan ini tetap terpisah dari training saat ini, tetapi pengujian pada video yang benar-benar baru akan memberi bukti lebih kuat.
 
 ## Overfitting dan underfitting
+
+### Hasil sementara dengan label AI
+
+| Pengukuran | Model awal, C tetap 1 | Model dengan C pilihan | Aturan |
+| --- | ---: | ---: | ---: |
+| Rata-rata F1 latih pada 3 fold | 100,00% | 78,31% | Tanpa training |
+| Rata-rata F1 validasi pada 3 fold | 56,59% | 86,22% | 84,64% |
+| F1 gabungan dari 3 fold | 73,08% | 74,07% | 75,86% |
+| F1 gabungan saat tiap video disisihkan bergantian | 42,86% | 75,47% | 75,86% |
+
+F1 gabungan menghitung seluruh prediksi validasi sekaligus. Rata-rata F1 memberi tiap fold bobot sama. Fold kedua hanya berisi satu contoh positif. Menemukannya mengubah F1 fold ini dari 0% ke 100%. Itulah sebabnya rata-rata meningkat jauh lebih besar daripada F1 gabungan. Pada fold pertama, model baru masih mendapat F1 latih 100% dan F1 validasi 69,77%. Risiko overfitting masih ada.
+
+Untuk pengukuran terakhir, jalankan `from audit import validasi_satu_video` lalu `validasi_satu_video(data_aktif)` setelah sel 10. Fungsi ini melatih ulang model untuk setiap video yang disisihkan. Banyak video tidak memiliki contoh positif sehingga prediksi digabung sebelum menghitung F1. Pengukuran ini memakai komentar pengembangan yang sama. Ia menunjukkan kepekaan terhadap pembagian data dan belum menggantikan uji independen.
+
+### Mengapa hasilnya berbeda?
+
+1. **TF-IDF saja.** Ketiga model mendapat F1 latih 100%. Pada validasi, Naive Bayes menghasilkan satu FP, sementara SVM dan Logistic Regression tidak menandai apa pun. Ketiganya punya TP nol. Normalisasi menyamakan bentuk huruf dan kapitalisasi. Pada fold pertama hanya 4 dari 67 kata unik di komentar positif validasi yang juga muncul di komentar positif latih. Ini petunjuk bahwa kosakata sulit diterapkan lintas video. Menambahkan sembilan fitur dari teks asli menaikkan F1 Naive Bayes menjadi 68,00%, SVM menjadi 73,08% dan Logistic Regression menjadi 73,08%.
+2. **Aturan.** Aturan menandai 36 dari 8.465 komentar pengembangan. Seluruh 36 masuk sampel awal. AI menilai 22 positif dan 14 negatif dari kelompok ini. Sisanya, 264 komentar, semuanya diberi label negatif oleh AI. Dua ciri saja, huruf hias dan pola merek kapital, sudah menyamai F1 aturan. Mengeluarkan keduanya dan melatih ulang model menurunkan F1 model baru menjadi 10,26% di sel 40. Aturan konteks tidak mengubah kelas pada sampel ini. Sampel pilihan dan acuan AI membuat hasil tersebut sulit digeneralisasi.
+3. **Regularisasi.** [Logistic Regression](https://scikit-learn.org/stable/modules/generated/sklearn.linear_model.LogisticRegression.html) memakai regularisasi L2. C yang lebih kecil memperkuat pembatasan bobot. Dalam [nested cross-validation](https://scikit-learn.org/stable/auto_examples/model_selection/plot_nested_cross_validation_iris.html), setiap fold luar memiliki pemilihan C sendiri dari video latih. Pilih rata-rata F1 internal tertinggi dari C sebesar 0,001, 0,01, 0,1 dan 1. Jika seri, pilih C terkecil. Jika dua fold internal tidak memungkinkan, gunakan 0,1. Untuk tiga fold luar, nilai C terpilih berturut-turut 0,01, 0,01 dan 0,001. Model demo yang dilatih ulang dengan semua 300 komentar memilih C sebesar 0,1.
+
+Seluruh pengembangan ini sudah dipengaruhi pemeriksaan hasil sebelumnya. Pertahankan threshold 0,5 dan periksa kembali hasil dengan label manusia pada sampel acak serta video baru sebelum menarik kesimpulan.
 
 Di [sel 13](BELAJAR_PIPELINE.html#sel-13), baca jumlah positif per fold sebelum menafsirkan selisih F1. Skor latih dihitung pada contoh yang dipelajari. Skor validasi dihitung pada kelompok video yang disisihkan. Tabel memakai model sebelum aturan konteks.
 
@@ -43,7 +64,7 @@ Di [sel 17](BELAJAR_PIPELINE.html#sel-17), model dilatih pada sekitar 50%, 75%, 
 
 1. [StratifiedGroupKFold](https://scikit-learn.org/stable/modules/cross_validation.html#stratifiedgroupkfold) menjaga satu video tetap dalam satu kelompok. Program mencoba dua sampai lima fold dengan dua kelas per fold. Pemilihan pembagian memakai cakupan kelas, tanpa mencari skor terbaik.
 2. Dalam setiap putaran, TF-IDF, StandardScaler, bobot video, dan model hanya mempelajari bagian latih. [Panduan pencegahan data leakage](https://scikit-learn.org/stable/common_pitfalls.html#data-leakage) menjelaskan mengapa transformasi harus dipelajari di dalam fold.
-3. Bandingkan tujuh metode, penghapusan fitur, dan variasi threshold hanya pada pengembangan. [Panduan pemilihan threshold](https://scikit-learn.org/stable/modules/classification_threshold.html) menjelaskan risiko menyetel ambang pada contoh yang sudah dipelajari model.
+3. Bandingkan sepuluh konfigurasi, penghapusan fitur, dan variasi threshold hanya pada pengembangan. [Panduan pemilihan threshold](https://scikit-learn.org/stable/modules/classification_threshold.html) menjelaskan risiko menyetel ambang pada contoh yang sudah dipelajari model.
 4. Setelah pilihan ditetapkan, menu 5 menyimpan model. Menu 7 mengukur model terpilih dan keputusan setelah aturan konteks terhadap label uji. Sel 21 menampilkan laporan yang sudah tersedia. Jika rancangan berubah setelah melihat hasil, lakukan evaluasi baru pada video lain.
 
 Belum ada dasar untuk menyimpulkan tingkat overfitting, underfitting, atau F1 penelitian sebelum penilaian manusia tersedia. Pemeriksaan dengan data simulasi hanya memvalidasi cara program bekerja.

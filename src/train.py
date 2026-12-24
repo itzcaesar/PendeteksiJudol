@@ -3,16 +3,23 @@ import joblib
 import numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import f1_score
+from sklearn.naive_bayes import MultinomialNB
 from sklearn.pipeline import FeatureUnion, make_pipeline
 from sklearn.preprocessing import FunctionTransformer, StandardScaler
+from threadpoolctl import threadpool_limits
 
 import paths
 import judol
-from data import data_latih_manual, periksa_data_latih
+from data import BelumSiap, bagi_video, data_latih_manual, periksa_data_latih
 from judol import clean, feature_matrix
 
 
-def buat_model(algoritma=None, pakai_fitur=True):
+def fitur_terpilih(teks, kolom):
+    return feature_matrix(teks)[:, kolom]
+
+
+def buat_model(algoritma=None, pakai_fitur=True, *, dikeluarkan=()):
     # Kedua TF-IDF memakai teks bersih. Fitur buatan tetap membaca teks asli.
     opsi = dict(preprocessor=clean, min_df=2, sublinear_tf=True)
     karakter = TfidfVectorizer(analyzer="char_wb", ngram_range=(2, 5), **opsi)
@@ -20,7 +27,13 @@ def buat_model(algoritma=None, pakai_fitur=True):
     fitur = [("char", karakter), ("word", kata)]
 
     if pakai_fitur:
-        fitur_buatan = make_pipeline(FunctionTransformer(feature_matrix), StandardScaler())
+        pengubah = FunctionTransformer(feature_matrix)
+        if dikeluarkan:
+            kolom = [i for i, nama in enumerate(judol.NAMA_FITUR) if nama not in dikeluarkan]
+            pengubah = FunctionTransformer(fitur_terpilih, kw_args={"kolom": kolom})
+        # MultinomialNB membutuhkan angka nonnegatif. Jangan kurangi dengan rata-rata.
+        skala = StandardScaler(with_mean=not isinstance(algoritma, MultinomialNB))
+        fitur_buatan = make_pipeline(pengubah, skala)
         fitur.append(("hand", fitur_buatan))
 
     if algoritma is None:
@@ -40,11 +53,46 @@ def bobot_video(data, kolom_label):
     return bobot
 
 
-def latih_model(data_latih):
+def pilih_regularisasi(data, dikeluarkan=()):
+    """Pilih C dari video latih saja. C lebih kecil membatasi besar koefisien."""
+    try:
+        pembagian = bagi_video(data, jumlah_fold=3)
+    except BelumSiap:
+        # Misalnya hanya satu video positif tersisa pada subset learning curve.
+        return 0.1, 0
+
+    skor = {c: [] for c in (0.001, 0.01, 0.1, 1.0)}
+    for indeks_latih, indeks_validasi in pembagian:
+        latih = data.iloc[indeks_latih]
+        validasi = data.iloc[indeks_validasi]
+        if latih.video_id.isin(validasi.video_id).any():
+            raise ValueError("Video latih dan validasi internal bertumpang tindih.")
+        # Tiap fold punya kosakata, skala fitur, dan bobot video sendiri.
+        pipeline = buat_model(dikeluarkan=dikeluarkan)
+        pengubah = pipeline[0]
+        x_latih = pengubah.fit_transform(latih.text)
+        x_validasi = pengubah.transform(validasi.text)
+        bobot = bobot_video(latih, "label")
+        for c in skor:
+            model = pipeline[-1].set_params(C=c)
+            model.fit(x_latih, latih.label, sample_weight=bobot)
+            prediksi = model.predict(x_validasi)
+            skor[c].append(f1_score(validasi.label, prediksi, zero_division=0))
+
+    # Jika rata-rata F1 sama, ambil C terkecil (regularisasi paling kuat).
+    terbaik = max(skor, key=lambda c: np.mean(skor[c]))
+    return terbaik, len(pembagian)
+
+
+def latih_model(data_latih, *, dikeluarkan=()):
     periksa_data_latih(data_latih)
-    model = buat_model()
-    bobot = bobot_video(data_latih, "label")
-    model.fit(data_latih.text, data_latih.label, logisticregression__sample_weight=bobot)
+    with threadpool_limits(limits=1):
+        c, jumlah_fold = pilih_regularisasi(data_latih, dikeluarkan)
+        model = buat_model(dikeluarkan=dikeluarkan)
+        model.set_params(logisticregression__C=c)
+        bobot = bobot_video(data_latih, "label")
+        model.fit(data_latih.text, data_latih.label, logisticregression__sample_weight=bobot)
+    model.jumlah_fold_internal_ = jumlah_fold
     return model
 
 
@@ -58,7 +106,8 @@ def versi_rancangan():
     """Perubahan fitur, aturan, ambang, atau konfigurasi training memerlukan model baru."""
     sumber = paths.ROOT / "src"
     return joblib.hash((judol.AMBANG, (sumber / "judol.py").read_text(encoding="utf-8"),
-                        (sumber / "train.py").read_text(encoding="utf-8")))
+                        (sumber / "train.py").read_text(encoding="utf-8"),
+                        (sumber / "data.py").read_text(encoding="utf-8")))
 
 
 def simpan_model_manual():

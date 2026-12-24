@@ -36,8 +36,9 @@ def jalankan():
     sementara.replace(paths.MODEL_AI)
     print(hasil[["model", "precision", "recall", "f1", "accuracy", "tn", "fp", "fn", "tp"]]
           .round(4).to_string(index=False))
-    print(fold.loc[fold.model == SISTEM, ["fold", "test_size", "f1_latih", "f1", "fp", "fn", "tp"]]
+    print(fold.loc[fold.model == SISTEM, ["fold", "fold_internal", "C", "test_size", "f1_latih", "f1", "fp", "fn", "tp"]]
           .round(4).to_string(index=False))
+    print(f"Model demo memakai C = {model[-1].C} dari {model.jumlah_fold_internal_} fold internal.")
     print("Hasil sementara terhadap label AI tersimpan di artifacts/ai/.")
 
 

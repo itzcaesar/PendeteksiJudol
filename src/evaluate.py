@@ -9,9 +9,10 @@ import paths
 from data import (BelumSiap, bagi_video, data_latih_manual, data_uji_manual,
                   kunci_teks, memakai_ai, periksa_data_latih)
 from judol import AMBANG, keputusan_akhir, label_aturan
-from train import buat_model, latih_model, model_penelitian, versi_latih, versi_rancangan
+from train import bobot_video, buat_model, latih_model, model_penelitian, versi_latih, versi_rancangan
 
-MODEL_UTAMA = "Regresi logistik + 9 fitur + bobot video"
+MODEL_AWAL = "Regresi logistik + 9 fitur + bobot video"
+MODEL_UTAMA = "Regresi berbobot + C pilihan"
 SISTEM = "Model + aturan konteks"
 
 
@@ -40,22 +41,30 @@ def prediksi_utama(model, teks):
 
 
 def prediksi_semua(data_latih, validasi, model_utama):
-    """Bandingkan tujuh metode hanya di bagian pengembangan."""
+    """Ukur pembanding dan model terpilih pada video yang sama."""
     periksa_pemisahan(data_latih, validasi)
     model_pembanding = {
         "Naive Bayes": buat_model(MultinomialNB(alpha=0.1), pakai_fitur=False),
         "SVM linear": buat_model(LinearSVC(class_weight="balanced", random_state=42), pakai_fitur=False),
         "Regresi logistik": buat_model(pakai_fitur=False),
+        "Naive Bayes + 9 fitur": buat_model(MultinomialNB(alpha=0.1)),
+        "SVM linear + 9 fitur": buat_model(LinearSVC(class_weight="balanced", random_state=42)),
         "Regresi logistik + 9 fitur": buat_model(),
+        MODEL_AWAL: buat_model(),
     }
     teks = validasi.text
     prediksi = {"Aturan": teks.map(label_aturan).to_numpy()}
+    hasil_latih = prediksi_utama(model_utama, data_latih.text)
     for nama, model in model_pembanding.items():
-        model.fit(data_latih.text, data_latih.label)
+        opsi = {}
+        if nama == MODEL_AWAL:
+            opsi["logisticregression__sample_weight"] = bobot_video(data_latih, "label")
+        model.fit(data_latih.text, data_latih.label, **opsi)
+        hasil_latih[nama] = model.predict(data_latih.text)
         prediksi[nama] = model.predict(teks)
 
     prediksi.update(prediksi_utama(model_utama, teks))
-    return prediksi
+    return prediksi, hasil_latih
 
 
 def hitung_metrik(acuan, prediksi):
@@ -79,14 +88,15 @@ def cross_validation(data):
         cakupan[indeks_validasi] += 1
         print(f"Fold {nomor}/{len(pembagian)} · {len(validasi)} teks validasi", flush=True)
         model = latih_model(data_latih)
-        hasil = prediksi_semua(data_latih, validasi, model)
-        hasil_latih = prediksi_utama(model, data_latih.text)
+        hasil, hasil_latih = prediksi_semua(data_latih, validasi, model)
 
         for nama, prediksi in hasil.items():
             if nama not in semua_prediksi:
                 semua_prediksi[nama] = np.zeros(len(data), dtype=int)
             semua_prediksi[nama][indeks_validasi] = prediksi
             metrik = hitung_metrik(validasi.label, prediksi)
+            if nama in (MODEL_UTAMA, SISTEM):
+                metrik.update(C=model[-1].C, fold_internal=model.jumlah_fold_internal_)
             if nama in hasil_latih:
                 f1_latih = hitung_metrik(data_latih.label, hasil_latih[nama])["f1"]
                 metrik.update(f1_latih=f1_latih, selisih_f1=f1_latih - metrik["f1"])

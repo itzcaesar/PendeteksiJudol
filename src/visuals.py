@@ -88,7 +88,7 @@ def grafik_belajar(kurva):
 
 def grafik_perbandingan(daftar_skor, acuan="manual"):
     """Gunakan skala persentase yang sama untuk setiap metode."""
-    gambar, sumbu = plt.subplots(figsize=(9, 3.3), dpi=120, facecolor=LATAR)
+    gambar, sumbu = plt.subplots(figsize=(10, 1.4 + 0.4 * len(daftar_skor)), dpi=120, facecolor=LATAR)
     sumbu.set_facecolor(LATAR)
     batang = sumbu.barh(daftar_skor.index, daftar_skor.values, height=0.56, color=HIJAU)
     sumbu.bar_label(batang, labels=[persen(skor) for skor in daftar_skor], padding=5, color=TINTA)
