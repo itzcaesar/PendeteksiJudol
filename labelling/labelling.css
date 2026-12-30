@@ -20,7 +20,6 @@ h1{font-size:clamp(24px,3.3vw,33px);letter-spacing:-.8px;line-height:1.25}
 .kecil svg{width:16px;height:16px}
 #jenis{margin-bottom:6px}
 #jumlah{font-variant-numeric:tabular-nums;color:var(--redup);white-space:nowrap}
-strong{color:#edf3fc}
 progress{appearance:none;width:100%;display:block;height:6px;border:0;background:var(--garis);border-radius:6px;margin:20px 0 26px;overflow:hidden}
 progress::-webkit-progress-bar{background:var(--garis)}
 progress::-webkit-progress-value{background:var(--hijau)}
@@ -57,7 +56,6 @@ dialog h3{font-size:17px;margin:20px 0 4px}
 dialog p{color:#c4cfdf;font-size:15px}
 dialog small{display:block;margin-top:22px;border-top:1px solid var(--garis);padding-top:16px;color:var(--redup)}
 [hidden]{display:none!important}
-article a{display:inline-flex;align-items:center;min-height:44px;color:var(--hijau);margin-top:14px}
 button{min-height:44px}
 button:enabled:active{opacity:.75}
 @media(max-width:620px){

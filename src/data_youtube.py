@@ -12,14 +12,19 @@ from youtube_comment_downloader import YoutubeCommentDownloader, SORT_BY_RECENT
 DATA = Path(__file__).resolve().parents[1] / "data"
 
 
+def rapikan(teks):
+    # Buang karakter tak terlihat dari salinan teks. Pertahankan penghubung emoji (U+200D).
+    return re.sub(r"[\u200b\u200e\u2060\ufeff]", "", teks).strip()
+
+
 def normalisasi(teks):
     # Samakan bentuk huruf, rapatkan ejaan seperti P U L A U.
-    teks = unicodedata.normalize("NFKC", teks)
+    teks = unicodedata.normalize("NFKC", rapikan(teks))
     return re.sub(r"(?<!\w)(?:\w ){2,}\w(?!\w)", lambda m: m[0].replace(" ", ""), teks)
 
 
 def bersihkan(teks):
-    return normalisasi(teks).lower()
+    return " ".join(normalisasi(teks).lower().split())
 
 
 def baca(nama):
@@ -28,9 +33,9 @@ def baca(nama):
 
 def bersihkan_data(tabel):
     """Pertahankan teks asli. Pakai kunci yang dinormalisasi untuk membandingkan komentar."""
-    tabel = tabel[tabel.text.str.strip().ne("") & tabel.cid.ne("")].drop_duplicates("cid").copy()
-    tabel["kunci"] = tabel.text.map(lambda teks: " ".join(bersihkan(teks).split()))
-    return tabel
+    tabel = tabel.assign(kunci=tabel.text.map(bersihkan))
+    terisi = tabel.kunci.ne("") & tabel.cid.str.strip().ne("")
+    return tabel[terisi].drop_duplicates("cid")
 
 
 def siapkan_data():
@@ -51,7 +56,7 @@ def siapkan_data():
 def saring_kemiripan(calon, teks_uji):
     # Pemeriksaan duplikat menggunakan isi teks saja, tanpa label uji.
     def kunci(teks):
-        bersih = " ".join(bersihkan(teks).split())
+        bersih = bersihkan(teks)
         return re.sub(r"[\W_]+", " ", bersih).strip() or bersih
 
     def potongan(teks):
@@ -168,7 +173,7 @@ def ambil_komentar(tautan, batas=None):
     try:
         for item in pengunduh.get_comments(video, sort_by=SORT_BY_RECENT):
             cid, teks = item.get("cid"), item.get("text")
-            if not cid or cid in komentar or not isinstance(teks, str) or not teks.strip():
+            if not cid or cid in komentar or not isinstance(teks, str) or not rapikan(teks):
                 continue
             komentar[cid] = (video, cid, teks, bool(item.get("reply")))
             balasan += int(item.get("reply", False))
