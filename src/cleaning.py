@@ -92,6 +92,37 @@ def saring_kemiripan(calon, teks_uji):
     return calon.loc[simpan.iloc[len(teks_uji):].to_numpy()].reset_index(drop=True)
 
 
+KATA_KUNCI = {
+    "gacor", "maxwin", "slot", "ngeslot", "depo", "deposit", "wd", "withdraw", "jp",
+    "jackpot", "scatter", "rtp", "zeus", "olympus", "mahjong", "situs",
+    "cuan", "bonus", "receh", "petir", "spin", "bandar", "togel", "toto",
+}
+LEET = str.maketrans("4013$5", "aoiess")
+# Huruf dan angka bisa dipertukarkan untuk menyamarkan akhiran.
+POLA_MEREK = re.compile(
+    r"\b(?=[a-z0-9]*[a-z])[a-z0-9]{3,}"
+    r"(?:w[i1]n|4d|bet|t[o0]t[o0]|sl[o0]t|gac[o0]r|h[o0]k[i1]|\djp|togel|sgp|88|77|99|777)\b"
+)
+KAPITAL_KECIL = str.maketrans("ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘʀꜱᴛᴜᴠᴡʏᴢ", "abcdefghijklmnoprstuvwyz")
+KOTAK = str.maketrans({0x1F170 + i: huruf for i, huruf in enumerate("abcdefghijklmnopqrstuvwxyz")})
+
+
+def jejak_merek(teks):
+    asli = normalisasi(tanpa_akun(teks))
+    kecil = asli.lower().translate(KAPITAL_KECIL).translate(KOTAK)
+    rapat = re.sub(r"\b(?:[a-z0-9]{1,3} ){2,}[a-z0-9]+\b", lambda m: m[0].replace(" ", ""), kecil)
+    nama = POLA_MEREK.findall(kecil) + POLA_MEREK.findall(rapat)
+    nama += re.findall(r"\b[A-Z]{4,}(?:GG|JP)\b", asli)
+    return {kata.lower().translate(LEET) for kata in nama if kata not in KATA_KUNCI}
+
+
+def saring_merek(calon, teks_uji):
+    """Sisihkan komentar pengembangan yang berbagi pola nama dengan komentar uji."""
+    merek_uji = set(teks_uji.map(jejak_merek).explode().dropna())
+    aman = calon.text.map(lambda teks: merek_uji.isdisjoint(jejak_merek(teks)))
+    return calon.loc[aman].reset_index(drop=True)
+
+
 def bersihkan_hasil(komentar_baru=()):
     """Gabungkan sesi scraping dalam satu CSV terpisah dari data penelitian."""
     berkas = DATA / "scraping.csv"

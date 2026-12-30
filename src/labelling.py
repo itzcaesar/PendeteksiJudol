@@ -234,6 +234,7 @@ def data_latih(pengembangan, uji):
     data = terpisah[["cid", "video_id", "text"]].copy()
     data["label"] = data.cid.map(jawaban).astype(int)
     data = cleaning.saring_kemiripan(data, uji.text)
+    data = cleaning.saring_merek(data, uji.text)
     if len(data) < 500:
         raise ValueError("Perlu sedikitnya 500 komentar pengembangan unik berlabel.")
     return data, acuan
