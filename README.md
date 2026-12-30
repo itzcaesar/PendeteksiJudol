@@ -2,18 +2,26 @@
 
 Buka **[pipeline.ipynb](pipeline.ipynb)** untuk presentasi. Sel 19 merangkum hasil. Sel 11 menjelaskan perhitungannya. Baca [panduan per baris](#panduan-per-baris) saat belajar.
 
-> **Hasil validasi sementara · F1 gabungan 40,68%**
+> **Validasi sementara · F1 gabungan 70,73%**
 >
-> Pada 8.394 komentar dari 41 video pengembangan, Logistic Regression menemukan 12 dari 26 promosi menurut LLM. Sebanyak 14 promosi terlewat dan 21 komentar biasa salah ditandai. Hasil ini mengukur kesepakatan dengan LLM. Uji akhir terhadap label manusia belum dilakukan.
+> Dari 8.394 komentar pada 41 video, Logistic Regression menemukan 29 dari 32 dugaan promosi. Ada 21 komentar lain yang salah ditandai dan 3 promosi terlewat. Angka ini mengukur kesesuaian dengan label AI. Uji akhir pada label manusia belum dilakukan.
+
+## Mengapa awalnya hanya 26 promosi?
+
+Target kita adalah komentar yang **mempromosikan** judi. Kritik dan peringatan tentang judi tetap masuk kelas 0. Komentar juga berasal dari berbagai topik, termasuk musik, film dan politik. Jumlah komentar besar tidak menjamin banyak contoh promosi.
+
+1. Qwen menandai 27 dari 8.463 komentar. Satu salinan promosi tersisih sehingga semula tersisa 26.
+2. Setelah pemeriksaan ulang, 14 label berubah menjadi promosi dan 8 berubah menjadi bukan promosi. Lihat [alur audit](#bagaimana-llm-memberi-label).
+3. Dari 33 dugaan promosi, satu salinan kembali tersisih. Hasilnya **32 dari 8.394 komentar (0,38%)**. Ini perkiraan AI pada kumpulan video ini. Untuk mengecek labelnya tanpa melihat saran model, buka menu 5.
 
 ## Cara menjelaskan metode
 
 “Untuk setiap komentar, kami hitung ciri gaya tulisan dan isi teks. Logistic Regression menggabungkan semua ciri itu menjadi satu skor. Jika skornya mencapai 0,5, komentar ditandai untuk ditinjau manusia. Kami menguji kemampuan model pada video yang tidak dipakai saat melatihnya.”
 
-1. **Siapkan data.** Pisahkan video pengembangan dari video uji, lalu bersihkan data. Qwen memberi label hanya untuk pengembangan. Temanmu menilai video uji secara independen.
+1. **Siapkan data.** Pisahkan video pengembangan dari video uji, lalu bersihkan data. Qwen memberi label awal untuk pengembangan. Codex meninjau kandidat, mencatat koreksi dan alasannya. Temanmu menilai video uji secara independen.
 2. **Baca satu komentar dengan dua cara.** Hitung sembilan fitur numerik dan representasikan kata serta potongan karakter dengan TF-IDF. Satu komentar tetap menjadi satu baris.
 3. **Latih satu jenis model.** Logistic Regression cocok untuk klasifikasi dua kelas. Koefisiennya bisa ditelusuri sampai ke kontribusi masing-masing fitur. Regularisasi L2 membatasi bobot yang terlalu besar. Hanya data latih yang menentukan kosakata, skala, bobot dan nilai C.
-4. **Nilai hasil dengan satu ukuran utama.** Setiap video bergiliran disisihkan dalam lima fold. Gabungkan satu prediksi validasi untuk setiap komentar, lalu hitung F1 satu kali. Pembagian internal hanya memilih kekuatan regularisasi. Grafik tiap fold dipakai untuk melihat kestabilan.
+4. **Nilai hasil dengan satu ukuran utama.** Setiap video bergiliran disisihkan dalam lima fold. Gabungkan satu prediksi validasi untuk setiap komentar, lalu hitung F1 satu kali. Pembagian internal memilih regularisasi dan kekuatan bobot kelas. Grafik tiap fold dipakai untuk melihat kestabilan.
 5. **Gunakan model untuk demo.** Setelah validasi, latih ulang pipeline dengan seluruh komentar pengembangan yang lolos penyaringan. Setiap komentar baru mendapat satu skor dan satu keputusan. Tidak ada aturan tambahan yang menimpa prediksinya.
 
 ## Mengapa teks dinormalisasi?
@@ -27,22 +35,34 @@ Bandingkan dua baris buatan di sel 04. Saat membaca teks, Python menyamakan bent
 
 Tanpa penyamaan ejaan, dua tulisan itu bisa menghasilkan potongan kata atau karakter yang berbeda. Kalau hanya menyimpan hasil normalisasi, kita kehilangan informasi bahwa tulisan kedua memakai huruf hias. Standardisasi angka di sel 07 punya tujuan lain, yaitu menyamakan skala antarfitur.
 
-**Seberapa bergantung model pada huruf hias?** Fitur ini bernilai positif untuk 32 komentar. Pada kelompok tersebut, model menemukan 11 dari 15 promosi dan salah menandai 16 komentar. Di antara 8.362 komentar dengan nilai nol, model menemukan 1 dari 11 promosi dan salah menandai 5 komentar. Nilai nol juga bisa terjadi saat kode tidak mengenali gaya huruf.
+**Seberapa bergantung model pada huruf hias?** Model menemukan 20 dari 20 dugaan promosi saat fitur huruf hias bernilai positif. Ada 11 komentar lain dalam kelompok ini yang salah ditandai. Saat nilainya nol, model menemukan 9 dari 12 promosi dan salah menandai 10 komentar lain.
 
-Ketika nilai fitur huruf hias diacak dalam setiap fold, F1 turun rata-rata **26,08 poin persentase**. Angka itu menyatakan perubahan F1, bukan persentase keputusan yang dibuat satu fitur. Fitur yang membawa informasi serupa bisa saling menggantikan. [Panduan permutation importance](https://scikit-learn.org/stable/modules/permutation_importance.html)
+Saat fitur **pola merek** diacak dalam tiap fold, F1 turun rata-rata 59,45 poin persentase. Saat **huruf hias** diacak, F1 turun 12,61 poin. Model sangat bergantung pada dua pola itu. Tulisan baru atau kritik yang menyebut nama situs bisa membuatnya keliru. Jika pengacakan TF-IDF tidak mengubah F1, skor masih mungkin bergerak tanpa melewati ambang. [Panduan permutation importance](https://scikit-learn.org/stable/modules/permutation_importance.html)
 
 ## Cara membaca hasil
 
-| Label LLM | Prediksi biasa | Prediksi promosi |
+| Acuan AI | Prediksi bukan promosi | Prediksi promosi |
 |---|---:|---:|
-| Biasa | 8.347 benar (TN) | 21 salah ditandai (FP) |
-| Promosi | 14 terlewat (FN) | 12 ditemukan (TP) |
+| Bukan promosi | 8.341 benar (TN) | 21 salah ditandai (FP) |
+| Promosi | 3 terlewat (FN) | 29 ditemukan (TP) |
 
-**F1 = 2 × TP / (2 × TP + FP + FN) = 24 / 59 = 40,68%.** Precision 36,36% berarti 12 dari 33 komentar yang ditandai cocok dengan label positif LLM. Recall 46,15% berarti 12 dari 26 promosi ditemukan. Accuracy 99,58% terlihat tinggi karena 8.368 dari 8.394 komentar berlabel biasa. Bahkan menebak semuanya biasa akan mencapai 99,69% dan melewatkan seluruh promosi.
+**F1 = 2 × TP / (2 × TP + FP + FN) = 58 / 82 = 70,73%.** Precision 58,00% berarti 29 dari 50 komentar yang ditandai cocok dengan label promosi. Recall 90,62% berarti 29 dari 32 dugaan promosi ditemukan. Accuracy mencapai 99,71%. Menebak semua komentar sebagai bukan promosi pun menghasilkan accuracy 99,62%, padahal seluruh promosi lolos.
 
-**Apakah datanya terlalu banyak?** Ukurannya masih bisa diproses di komputer ini. Yang membatasi penelitian justru sedikitnya promosi. Hanya 26 contoh positif dari 9 video yang lolos penyaringan dan 15 di antaranya berasal dari satu video. Di fold ketiga, model melewatkan ketiga promosi meski F1 latih mencapai 82,14%. Ada risiko overfitting dan perbedaan pola antarvideo. Beberapa penulis bisa muncul di lebih dari satu video.
+### Apa yang diperbaiki?
 
-Angka README berasal dari validasi sebelum tinjauan manusia. Jika ada koreksi pada lembar pengembangan, jalankan ulang dari awal. Untuk presentasi gunakan **hasil terbaru sel 19** dan sebutkan sumber label. Perubahan jumlah data dan sumber label membuat hasil lama dengan 500 komentar tidak langsung sebanding.
+- **Ketimpangan kelas.** Ada sekitar 261 komentar lain per promosi. Saat training, contoh promosi mendapat bobot lebih besar. Jika satu video menyumbang banyak promosi, pengaruh tiap contoh dikurangi. Tidak ada baris sintetis atau penggandaan data. Validasi tetap memakai distribusi aslinya.
+- **Overfitting.** Nilai C yang lebih kecil memperkuat regularisasi L2. Untuk tiap bagian latih, validasi internal memilih C dan kekuatan pembobotan sekaligus. Ambang tetap 0,5. Prediksi validasi luar dan label uji tidak ikut memilih pasangan itu.
+- **Nama tersamar.** Fitur pola merek kini bisa membaca huruf kecil, potongan pendek terpisah dan beberapa karakter Unicode. Daftar akhiran tetap sama. Pola ini menjadi masukan bagi model dan tidak memutuskan label secara langsung.
+
+### Apakah kenaikannya berasal dari perubahan model?
+
+Untuk membandingkan secara adil, kami menjalankan ulang kode model sebelumnya dari commit `6acabe0` dengan **32 label positif hasil audit dan lima pembagian video yang sama**. F1 naik dari 59,70% menjadi 70,73%. Promosi yang ditemukan naik dari 20 menjadi 29, dengan konsekuensi salah tanda naik dari 15 menjadi 21. Perbandingan ini mengukur gabungan perubahan fitur dan training. F1 sebelum audit memakai acuan berbeda sehingga tidak dipakai sebagai pembanding.
+
+**Overfitting masih mungkin terjadi.** Rata-rata selisih F1 latih dikurangi F1 validasi turun dari 54,50 menjadi 19,80 poin persentase. Di fold 3 dan 4 validasi justru lebih tinggi daripada training, sehingga selisih positif dan negatif saling mengurangi. Di fold 5 satu-satunya promosi terlewat. Dua video menyumbang 27 dari 32 promosi. Prioritaskan variasi iklan dari video lain dan tinjauan manusia.
+
+**Batas pemisahan data.** Tidak ada ID komentar, video, atau teks bersih yang sama antara data pengembangan dan uji. Pemeriksaan duplikat membandingkan teks tanpa jawaban uji. Ada 74 nama akun yang muncul di kedua bagian sebelum penyaringan kemiripan lanjutan. Nama akun dari kolom `author` tidak digunakan sebagai fitur. Ini mengukur pemisahan berdasarkan video. Gaya penulis yang sama masih bisa muncul di dua bagian. Data pengembangan sudah dipelajari saat merancang fitur sehingga pengukuran akhir tetap perlu memakai label manusia yang disisihkan.
+
+Angka di sini berlaku sebelum tinjauan manusia. Jika ada koreksi di menu 5, jalankan notebook dari awal. Untuk presentasi gunakan **hasil terbaru sel 19** dan sebutkan sumber label.
 
 ## Mulai
 
@@ -58,7 +78,7 @@ python menu.py
 | 1 | Buka notebook di VS Code atau Jupyter. Pilih kernel Python yang sama lalu **Restart Kernel and Run All**. |
 | 2–3 | Ambil komentar dari tautan atau cari video dengan kata kunci. Kosongkan batas untuk mengambil semua komentar yang dapat diakses. |
 | 4 | Bersihkan ulang hasil scraping jika kamu mengubah isinya secara manual. |
-| 5 | Tinjauan pengembangan opsional untuk pemilik proyek. Periksa 154 komentar tanpa melihat jawaban LLM. |
+| 5 | Tinjauan pengembangan opsional untuk pemilik proyek. Periksa 309 komentar tanpa melihat jawaban LLM. |
 | 6 | Khusus temanmu. Beri label manual untuk 2.152 komentar uji. Jawaban otomatis masuk draf. |
 | Q | Keluar. |
 
@@ -74,7 +94,7 @@ python menu.py
 | 15–17 | Coba contoh offline atau tempel URL YouTube di `TAUTAN` lalu tekan Shift + Enter. |
 | 18–19 | Status uji akhir, hasil utama dan kesimpulan yang bisa dipertanggungjawabkan. |
 
-Coba “Jangan main slot gacor” serta “main di pulau777 auto maxwin” di sel 15. Pada model saat ini, larangan dikenali sebagai komentar biasa tetapi contoh ajakan juga lolos. Keduanya contoh buatan di luar pengukuran F1.
+Coba “Jangan main slot gacor” serta “main di pulau777 auto maxwin” di sel 15. Pada model saat ini, larangan dikenali sebagai komentar biasa dan ajakan ditandai sebagai promosi. Contoh “DORA77 bikin cerah” juga ditandai meskipun buktinya lemah. Keduanya contoh buatan di luar pengukuran F1.
 
 ## Data dan file proyek
 
@@ -83,11 +103,11 @@ Folder `data/` tidak diunggah ke Git. Jika berpindah komputer, salin empat CSV i
 | Berkas | Isi dan kegunaan |
 |---|---|
 | `data/comments.csv` | 11.139 komentar sumber. `cid` adalah ID komentar, `video_id` menandai video, `text` adalah komentar dan `split` memisahkan pengembangan dari uji. Nama penulis, waktu, jumlah suka dan status balasan tidak dipakai untuk klasifikasi. |
-| `data/review.csv` | Sampel tinjauan pengembangan sebanyak 154 komentar. Jawaban yang sudah disimpan akan ditandai `checked = 1`. |
-| `data/labelling_ai.csv` | Hasil untuk 8.463 ID pengembangan. Berisi kategori, label biner, tanda tinjauan, nama model dan versi prompt. Hanya label biner yang menjadi target. |
+| `data/review.csv` | Sampel tinjauan pengembangan sebanyak 309 komentar. Jawaban yang sudah disimpan akan ditandai `checked = 1`. |
+| `data/labelling_ai.csv` | Hasil untuk 8.463 ID pengembangan. Berisi kategori awal, jawaban pemeriksaan kedua, versi kedua prompt, prioritas, label awal, label hasil audit dan alasan perubahan. Target diambil dari `label_audit`, lalu ditimpa per ID jika tinjauan manusia sudah lengkap. Kolom audit tidak masuk ke fitur. |
 | `data/test.csv` | 2.152 komentar dari 10 video untuk labelling manual. Kolomnya `cid`, `text`, `label` dan `checked`. Tidak ada prediksi atau saran LLM. |
 
-Pembersihan berlangsung di memori. Dari 11.139 baris, ada 6 teks kosong dan 12 baris yang kosong setelah tanda tak terlihat dibuang. Dari 11.121 yang tersisa, 506 salinan teks disisihkan. Hasilnya 8.463 komentar pengembangan dan 2.152 komentar uji. Seluruh 8.463 komentar pengembangan menerima label LLM, termasuk 27 dugaan promosi. Pemeriksaan lanjutan menyisihkan 69 salinan atau teks yang sangat mirip, termasuk satu dugaan promosi. Tersisa 8.394 komentar untuk validasi dan training model demo.
+Pembersihan berlangsung di memori. Dari 11.139 baris, ada 6 teks kosong dan 12 baris yang kosong setelah tanda tak terlihat dibuang. Dari 11.121 yang tersisa, 506 salinan teks disisihkan. Hasilnya 8.463 komentar pengembangan dan 2.152 komentar uji. Seluruh 8.463 komentar pengembangan menerima label LLM, termasuk 27 dugaan promosi pada putaran pertama. Audit menambah 14 dan mencabut 8 sehingga tersisa 33 dugaan promosi. Penyaringan kemiripan menyisihkan 69 komentar, termasuk satu salinan promosi. Tersisa 8.394 komentar untuk validasi dan training model demo.
 
 | Bagian | Fungsi |
 |---|---|
@@ -115,7 +135,9 @@ Untuk **memberi label**, gunakan `python menu.py` dan pilih 5 atau 6. Pada kompu
 
 ## Bagaimana LLM memberi label?
 
-Seluruh data pengembangan diproses ulang secara lokal menggunakan [Qwen3-4B-Instruct-2507](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507), [GGUF Q4_K_M dari Unsloth](https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/tree/a06e946bb6b655725eafa393f4a9745d460374c9) dan [llama.cpp b9000](https://github.com/ggml-org/llama.cpp/releases/tag/b9000). Lihat [prompt dan contoh](src/labelling.py#L16-L44). Setiap permintaan hanya berisi pedoman tetap dan satu komentar pengembangan. Nama akun dari kolom author, ID, label lama dan skor model tidak disertakan. Kode sumber hasil labelling adalah `Qwen3-4B-Instruct-2507-Q4_K_M/0ca39502caee`.
+Seluruh data pengembangan diproses ulang secara lokal menggunakan [Qwen3-4B-Instruct-2507](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507), [GGUF Q4_K_M dari Unsloth](https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/tree/a06e946bb6b655725eafa393f4a9745d460374c9) dan [llama.cpp b9000](https://github.com/ggml-org/llama.cpp/releases/tag/b9000). Lihat [prompt dan contoh](src/labelling.py#L16-L53). Setiap permintaan hanya berisi pedoman tetap dan satu komentar pengembangan. Nama akun dari kolom author, ID, label lama dan skor model tidak disertakan. Penanda versi prompt pertama adalah `0ca39502caee` dan yang kedua `5d98caabd2fe`.
+
+**Putaran pertama** menghasilkan kategori berikut.
 
 | Kategori | Arti | Jumlah | Label |
 |---|---|---:|---:|
@@ -125,6 +147,19 @@ Seluruh data pengembangan diproses ulang secara lokal menggunakan [Qwen3-4B-Inst
 | D | Promosi langsung | 8 | 1 |
 | E | Dugaan promosi terselubung | 19 | 1 |
 
+**Pemeriksaan kedua.** Dengan prompt lain pada 8.463 teks yang sama, Qwen memberi 206 jawaban C, satu E, dan tidak ada D. Hasilnya sangat peka terhadap instruksi. Kami memakai putaran ini untuk menemukan kandidat, tanpa mengganti label secara otomatis. Tidak ada pemungutan suara antara dua jawaban dari model yang sama.
+
+**Audit oleh Codex.** Codex memeriksa gabungan 208 kandidat C, D atau E dari dua putaran. Pemeriksaan juga mencakup pola penyamaran, konteks istilah judi, tautan dan 100 contoh acak dari kategori A atau B putaran pertama. Kandidat yang lolos adalah tawaran, arahan, ajakan atau testimoni tentang layanan yang diduga terkait judi. Menyebut nama saja, membahas dampak judi dan memuji film belum cukup. Misalnya, petunjuk mencari situs yang namanya disamarkan masuk kelas 1. Undangan ke acara dan jumlah pemutaran lagu masuk kelas 0.
+
+| Perubahan dari label pertama | Jumlah |
+|---|---:|
+| Tetap 0 | 8.422 |
+| Dari 0 ke 1 | 14 |
+| Dari 1 ke 0 | 8 |
+| Tetap 1 | 19 |
+
+`label_ai` menyimpan jawaban awal. `cek_kedua` menyimpan kategori dari prompt kedua. `label_audit` menyimpan keputusan setelah peninjauan AI. Setiap perubahan memiliki `alasan_audit`. Satu koreksi berasal dari luar gabungan kandidat kedua prompt. Angka 33 masih perkiraan AI. Mungkin ada promosi yang terlewat dan ada testimoni tersamar yang sulit dibedakan dari obrolan biasa.
+
 Ini **supervised learning** dengan label otomatis yang bisa keliru, sering disebut *weak supervision*. LLM membantu menyiapkan jawaban. Hanya Logistic Regression yang dilatih untuk memprediksi komentar baru. Notebook membaca CSV yang sudah jadi dan bisa dijalankan tanpa LLM.
 
 ### Apakah valid jika data latih diberi label LLM dan data uji diberi label manusia?
@@ -132,18 +167,18 @@ Ini **supervised learning** dengan label otomatis yang bisa keliru, sering diseb
 Ya, sebagai rancangan untuk mengukur apakah model yang belajar dari label otomatis dapat mengenali promosi menurut manusia. Penggunaan LLM sebagai pemberi label data latih sudah diteliti dalam [Want To Reduce Labeling Cost? GPT-3 Can Help](https://arxiv.org/abs/2108.13487). Hasil studi tersebut tidak menjamin bahwa label Qwen untuk komentar YouTube Indonesia sudah tepat.
 
 1. **Selama pengembangan**, gunakan validasi per video untuk memeriksa kesesuaian dengan label LLM. Bandingkan sampel tinjauan dengan keputusan manusia untuk menemukan salah label. Sampel ini sengaja memperbanyak kasus mencurigakan sehingga persentase kesepakatan mentahnya tidak mewakili semua komentar.
-2. **Sebelum pengujian**, tetapkan definisi promosi, model, fitur, C dan ambang. Jangan gunakan label uji untuk mengubah prompt atau mempelajari fitur. Prinsip pemisahan ini dijelaskan dalam [panduan data leakage scikit-learn](https://scikit-learn.org/stable/common_pitfalls.html#data-leakage).
+2. **Sebelum pengujian**, tetapkan definisi promosi, model, fitur, C, pembobotan dan ambang. Jangan gunakan label uji untuk mengubah prompt atau mempelajari fitur. Prinsip pemisahan ini dijelaskan dalam [panduan data leakage scikit-learn](https://scikit-learn.org/stable/common_pitfalls.html#data-leakage).
 3. **Saat pengujian**, penilai hanya membaca komentar uji dan pedoman. Laporkan jumlah promosi, confusion matrix, precision, recall dan F1 menurut penilai itu. Jika hanya ada satu penilai, akui bahwa kesepakatan antarpenilai belum diukur. Bila memungkinkan, minta penilai kedua memeriksa sampel tanpa melihat jawaban pertama dan sepakati cara menyelesaikan perbedaan terlebih dahulu.
 4. **Batas klaim.** Data uji berasal dari kumpulan video yang pernah ditinjau dalam pengembangan proyek sebelumnya. Walau tidak dipakai untuk training ini, klaim tentang video yang sepenuhnya baru lebih kuat jika kelak diuji lagi pada video yang baru dikumpulkan.
 
 ### Tinjauan pengembangan oleh pemilik proyek
 
-Menu 5 mengacak seluruh 54 komentar C, D dan E bersama 100 komentar A atau B yang dipilih secara acak dengan seed 42. Saat masih ada draf atau ada label yang belum selesai, training memakai seluruh jawaban LLM. Ketika semua 154 jawaban telah disimpan, notebook mengganti label hanya untuk ID yang ditinjau dan tetap menggunakan label LLM lainnya. Penyaringan teks serupa tetap berlaku. Setiap perubahan setelah uji akhir memerlukan pengujian baru pada video lain.
+Menu 5 mengacak 209 komentar prioritas (208 kandidat dari kedua putaran dan satu koreksi tambahan) bersama 100 komentar lain yang dipilih secara acak dengan seed 42. Saat masih ada draf atau ada label yang belum selesai, training memakai label hasil audit AI. Ketika semua 309 jawaban telah disimpan, notebook mengganti label hanya untuk ID yang ditinjau dan tetap menggunakan label LLM lainnya. Penyaringan teks serupa tetap berlaku. Setiap perubahan setelah uji akhir memerlukan pengujian baru pada video lain.
 
 <details>
 <summary>Membuat ulang label dengan LLM lokal bila diperlukan</summary>
 
-Lewati langkah ini untuk presentasi. Jalankan hanya untuk mengulangi eksperimen karena hasil akan mengganti `labelling_ai.csv`. Gunakan model, versi dan prompt yang sama. Perubahan perangkat keras atau versi bisa menghasilkan keputusan yang berbeda. Perintah berikut mengasumsikan llama-server tersedia di PATH dan berkas GGUF ada di folder terminal pertama. Sesuaikan lokasi model jika perlu.
+Lewati langkah ini untuk presentasi. **Untuk mengulang eksperimen gunakan salinan proyek terpisah** dengan `comments.csv` dan `test.csv` di folder data. Program melindungi hasil audit serta draf yang sudah ada. Gunakan model, versi dan prompt yang sama. Perubahan perangkat keras atau versi bisa menghasilkan keputusan yang berbeda. Perintah berikut mengasumsikan llama-server tersedia di PATH dan berkas GGUF ada di folder terminal pertama. Sesuaikan lokasi model jika perlu.
 
 ```sh
 llama-server -m Qwen3-4B-Instruct-2507-Q4_K_M.gguf -ngl 99 -c 16384 -np 12 --kv-unified -fa on -ctk q8_0 -ctv q8_0 -b 1024 -ub 512 --no-context-shift --host 127.0.0.1 --port 18943 --no-webui -cram 0 --alias Qwen3-4B-Instruct-2507-Q4_K_M
@@ -152,10 +187,10 @@ llama-server -m Qwen3-4B-Instruct-2507-Q4_K_M.gguf -ngl 99 -c 16384 -np 12 --kv-
 Di terminal kedua jalankan perintah ini dari folder proyek.
 
 ```sh
-python src/labelling.py --buat-label --siapkan-tinjauan
+python src/labelling.py --buat-label --cek-ulang --siapkan-tinjauan
 ```
 
-Progres disimpan setiap 200 komentar. Menjalankan ulang perintah saat terputus akan melanjutkan file sementara jika sumber dan urutan ID cocok. Program menolak menimpa draf atau jawaban manusia pada lembar tinjauan. Jangan mengganti dataset atau prompt saat review sedang berjalan.
+Kedua prompt dapat dijalankan ulang, tetapi 22 keputusan koreksi memerlukan pemeriksaan isi komentar tersendiri. Untuk mereproduksi angka penelitian, gunakan `labelling_ai.csv` yang sudah diaudit. Putaran pertama menyimpan progres setiap 200 komentar. Menjalankan ulang perintah saat terputus akan melanjutkan file sementara jika sumber dan urutan ID cocok. Program menolak menimpa draf atau jawaban manusia pada lembar tinjauan. Jangan mengganti dataset atau prompt saat review sedang berjalan.
 
 </details>
 
@@ -214,14 +249,16 @@ Buka bagian yang ingin dipelajari. Nomor baris notebook dihitung mulai dari 1 di
 
 | Baris | Yang dilakukan kode |
 |---|---|
-| 1 | Baca data yang berasal dari LLM lokal. Terapkan koreksi per ID jika lembar tinjauan sudah lengkap. |
-| 2–4 | Tampilkan cakupan labelling dan jumlah komentar yang disisihkan. Pastikan ID komentar dan video uji tidak muncul dalam training. |
-| 5–6 | Saring label 1 dan hitung frekuensi promosi per video. |
-| 7–9 | Cetak jumlah sampel lalu hentikan training jika hanya ada satu kelas. |
-| 10–11 | Periksa konsentrasi promosi dan proporsi komentar biasa. Rata-rata kondisi bernilai benar memberikan proporsi. |
-| 13 | Susun jumlah kelas 0 dan 1 dalam urutan tetap. |
-| 14–17 | Buat grafik horizontal, beri angka dan ruang di ujung batang. |
-| 18–21 | Cantumkan sumber label, hilangkan sumbu yang tidak perlu lalu tampilkan grafik. |
+| 1–2 | Baca label Qwen per ID dan hitung promosi putaran pertama. |
+| 3–6 | Hitung berapa label berubah ke 1 atau ke 0. Keduanya dilaporkan sebelum menyaring duplikat. |
+| 7 | Pilih label terbaru dan terapkan koreksi manusia hanya jika tinjauan lengkap. |
+| 8–10 | Tampilkan cakupan labelling dan jumlah komentar yang disisihkan. Periksa pemisahan ID komentar dan video uji. |
+| 11–12 | Ambil label 1 dan hitung frekuensi promosi per video. |
+| 13–15 | Periksa sumber label, jumlah baris dan keberadaan kedua kelas. |
+| 16–18 | Hitung sebaran dan proporsi promosi. Rata-rata label biner sama dengan proporsi label 1. |
+| 20 | Susun jumlah kelas 0 dan 1 dalam urutan tetap. |
+| 21–24 | Buat grafik horizontal, beri angka dan ruang di ujung batang. |
+| 25–28 | Cantumkan sumber label, hilangkan sumbu yang tidak perlu lalu tampilkan grafik. |
 
 </details>
 
@@ -233,22 +270,24 @@ Buka bagian yang ingin dipelajari. Nomor baris notebook dihitung mulai dari 1 di
 | 1–5 | Daftarkan istilah yang ingin dihitung. Sebuah kata bisa muncul di komentar biasa. |
 | 6 | Buat tabel pengganti angka atau simbol untuk membaca penyamaran seperti g4c0r. |
 | 8–9 | Cari minimal tiga huruf diikuti dua atau tiga digit, dengan paling banyak satu spasi. |
-| 10–14 | Cari bentuk nama kapital dengan akhiran tertentu. Hindari awalan @ dan deretan angka murni. |
-| 15–16 | Kenali alamat web dan rentang simbol yang diperlakukan sebagai emoji. |
-| 18–21 | Ambil potongan huruf, angka atau tanda dolar. Terapkan penggantian hanya untuk pencarian istilah. |
-| 23–24 | Pertahankan kata yang terdapat dalam daftar, termasuk pengulangan. |
-| 26 | Tentukan rentang kode Unicode yang dianggap hiasan. |
-| 28–31 | Hitung simbol hias. Kembalikan 0 jika jumlahnya mencapai 80% dari banyak huruf. Ini perkiraan gaya tulisan. |
-| 32–33 | Cari deretan hias dan digit setelah merapatkan spasi. Ambil panjang maksimum atau 0 bila kosong. |
-| 35–38 | Tetapkan urutan nama kolom sesuai urutan hasil fungsi. |
-| 40–43 | Rapikan teks sambil mempertahankan bentuk asli. Buat salinan normal dan versi huruf kecil. |
-| 44–46 | Hindari pembagian dengan nol, lalu hitung huruf besar dan digit. |
-| 47–50 | Tiga fitur pertama adalah panjang hias, jumlah pola nama dengan angka dan jumlah kata kunci. |
-| 51–52 | Bagi jumlah huruf besar dan digit dengan panjang teks untuk memperoleh dua rasio. |
-| 53–57 | Hitung emoji dan panjang, ubah keberadaan URL menjadi 0 atau 1, lalu hitung pola merek kapital. |
-| 59–60 | Jalankan fungsi per komentar dan susun hasil sebagai matriks angka. |
-| 62–63 | Siapkan pasangan ejaan biasa dan hias, satu larangan dan satu ajakan. |
-| 64–67 | Hitung fiturnya, sisipkan kedua bentuk teks lalu balik baris dan kolom dengan .T supaya mudah dibandingkan. |
+| 10–14 | Cari bentuk nama berakhiran tertentu tanpa mewajibkan huruf besar. Hindari awalan @ dan angka murni. |
+| 15–16 | Buat tabel pengganti untuk huruf kapital kecil dan huruf dalam kotak. |
+| 18–22 | Baca variasi Unicode, rapatkan potongan pendek untuk pencarian tambahan, lalu nyatakan kecocokan dengan 0 atau 1. |
+| 24–25 | Kenali alamat web dan rentang simbol yang diperlakukan sebagai emoji. |
+| 27–30 | Ambil potongan huruf, angka atau tanda dolar. Terapkan penggantian hanya untuk pencarian istilah. |
+| 32–33 | Pertahankan kata yang terdapat dalam daftar, termasuk pengulangan. |
+| 35 | Tentukan rentang kode Unicode yang dianggap hiasan. |
+| 37–40 | Hitung simbol hias. Kembalikan 0 jika jumlahnya mencapai 80% dari banyak huruf. Ini perkiraan gaya tulisan. |
+| 41–42 | Cari deretan hias dan digit setelah merapatkan spasi. Ambil panjang maksimum atau 0 bila kosong. |
+| 44–47 | Tetapkan urutan nama kolom sesuai urutan hasil fungsi. |
+| 49–52 | Rapikan teks sambil mempertahankan bentuk asli. Buat salinan normal dan versi huruf kecil. |
+| 53–55 | Hindari pembagian dengan nol, lalu hitung huruf besar dan digit. |
+| 56–59 | Tiga fitur pertama adalah panjang hias, jumlah pola nama dengan angka dan jumlah kata kunci. |
+| 60–61 | Bagi jumlah huruf besar dan digit dengan panjang teks untuk memperoleh dua rasio. |
+| 62–66 | Hitung emoji dan panjang, ubah keberadaan URL menjadi 0 atau 1, lalu periksa pola merek. |
+| 68–69 | Jalankan fungsi per komentar dan susun hasil sebagai matriks angka. |
+| 71–72 | Siapkan pasangan ejaan biasa dan hias, satu larangan dan satu ajakan. |
+| 73–76 | Hitung fiturnya, sisipkan kedua bentuk teks lalu balik baris dan kolom dengan .T supaya mudah dibandingkan. |
 
 </details>
 
@@ -284,16 +323,16 @@ Buka bagian yang ingin dipelajari. Nomor baris notebook dihitung mulai dari 1 di
 | 1–2 | Gunakan pembersih yang sama pada kedua TF-IDF. min_df=2 menyaring istilah yang hanya muncul pada satu komentar latih. sublinear_tf mengurangi pengaruh pengulangan. |
 | 3–5 | Satukan potongan 2–5 karakter dalam batas kata dan 1–2 kata berurutan. |
 | 6–7 | Hitung sembilan fitur dari teks yang bentuk hurufnya masih tersedia. Standardisasi tiap kolom memakai statistik data latih. |
-| 8 | Beri bobot lebih besar pada kelas langka dan batasi pencarian koefisien hingga 2.000 iterasi. |
-| 9 | Teruskan hasil gabungan fitur ke satu Logistic Regression. |
-| 11–13 | Ambil ID video untuk komentar promosi di bagian latih saja. |
-| 14 | Awali semua bobot dengan 1. |
-| 15–16 | Bagi rata total bobot positif antarvideo. Semakin banyak contoh positif dari satu video, semakin kecil bobot per contohnya. |
+| 8–9 | Buat satu Logistic Regression dan batasi pencarian koefisien hingga 2.000 iterasi. |
+| 11–14 | Hitung rasio negatif terhadap positif dari bagian latih saja. |
+| 15–16 | Kurangi pengaruh tiap promosi dengan membaginya dengan akar jumlah promosi dari video yang sama. |
+| 17–18 | Awali bobot dengan 1. Rata-rata bobot positif diatur sebesar rasio berpangkat 0,5 atau 1. |
+| 19 | Bagi semua bobot dengan rata-rata agar jumlahnya sama dengan banyak baris latih. |
 
 </details>
 
 <details>
-<summary>Sel 08 · Pisahkan video dan pilih kekuatan regularisasi</summary>
+<summary>Sel 08 · Pisahkan video dan pilih regularisasi serta bobot kelas</summary>
 
 | Baris | Yang dilakukan kode |
 |---|---|
@@ -301,15 +340,15 @@ Buka bagian yang ingin dipelajari. Nomor baris notebook dihitung mulai dari 1 di
 | 4–7 | Hitung video unik per kelas. Jika hanya ada satu kelas, kembalikan daftar kosong. |
 | 8–11 | Coba jumlah fold yang memungkinkan dan urutan acak yang dapat diulang. Seluruh isi satu video tetap bersama. |
 | 12–15 | Pilih pembagian pertama dengan kedua kelas di setiap validasi, tanpa melihat prediksi. Jika tidak tersedia, batalkan validasi. |
-| 17–20 | Bagi lagi bagian latih menjadi maksimal tiga fold internal. Gunakan C tetap 0,1 bila pembagian internal tidak tersedia. |
-| 21 | Siapkan tempat untuk F1 dari empat tingkat regularisasi algoritma yang sama. |
-| 22–25 | Ambil baris latih dan validasi internal, lalu pisahkan bagian pengolah fitur dari regresi. |
-| 26–27 | Pelajari kosakata, IDF dan skala pada latih. Terapkan hasil yang sama ke validasi tanpa mempelajarinya kembali. |
-| 28–32 | Atur C, latih dengan bobot video, ambil skor promosi dan catat F1 validasi internal. |
-| 33 | Pilih C dengan rata-rata F1 internal tertinggi. Angka ini hanya dipakai memilih C. |
-| 35–37 | Tolak data satu kelas dan ID di luar pengembangan. |
-| 38–41 | Bentuk ulang pipeline, pasang C pilihan, pelajari seluruh bagian latih yang diberikan dan kembalikan hasilnya. |
-| 43–44 | Siapkan pembagian luar untuk mengukur kinerja pada video yang disisihkan. |
+| 17–20 | Bagi data latih menjadi maksimal tiga fold internal. Jika tidak memungkinkan, pakai C 0,01 dan pangkat 0,5. |
+| 21–22 | Siapkan enam pasangan pengaturan dan tempat prediksi internal untuk tiap baris. |
+| 23–27 | Periksa bahwa video latih dan validasi internal terpisah. Ambil pengolah fitur dan regresi. |
+| 28–29 | Pelajari kosakata, IDF dan skala pada latih. Terapkan ke validasi tanpa mempelajarinya kembali. |
+| 30–34 | Latih regresi dengan C dan bobot dari data latih saja. Simpan prediksi validasi sesuai posisi. |
+| 35 | Pilih pasangan dengan F1 gabungan internal tertinggi. Jika seri, ambil pasangan pertama. |
+| 37–39 | Tolak data satu kelas atau ID di luar pengembangan. |
+| 40–45 | Pasang C dan bobot terpilih, latih seluruh pipeline pada bagian latih dan simpan pangkat untuk laporan. |
+| 47–48 | Siapkan pembagian luar untuk mengukur kinerja pada video yang disisihkan. |
 
 </details>
 
@@ -333,13 +372,14 @@ Buka bagian yang ingin dipelajari. Nomor baris notebook dihitung mulai dari 1 di
 | 3–4 | Ambil indeks latih serta validasi dari pembagian luar. |
 | 5–7 | Pastikan ID video, ID komentar dan teks bersih tidak beririsan. |
 | 8–10 | Latih pada bagian latih, prediksi pada bagian validasi, lalu tambahkan jawaban acuan untuk menghitung kesalahan. |
-| 11–13 | Bandingkan F1 latih dengan validasi dan catat jumlah komentar, promosi serta nilai C. Ini pemeriksaan kestabilan. |
+| 11–13 | Bandingkan F1 latih dengan validasi dan catat jumlah komentar, promosi serta nilai C dan pangkat. Ini pemeriksaan kestabilan. |
 | 14–16 | Simpan model tiap fold di memori untuk analisis fitur, beserta prediksi dan rinciannya. |
 | 18–20 | Gabungkan prediksi validasi. Pastikan seluruh posisi baris muncul tepat satu kali. |
 | 21–23 | Susun ringkasan fold dan mulai nomor dari 1. |
-| 24–26 | Tunjukkan fold yang melewatkan seluruh promosi. |
-| 27–33 | Gambar batang berdampingan, cantumkan nilai, nama sumbu dan legenda lalu tampilkan. |
-| 34–35 | Beri tahu jika video belum cukup untuk validasi. |
+| 24–25 | Hitung rata-rata selisih F1 latih dikurangi F1 validasi antar-fold dalam poin persentase. |
+| 26–28 | Tunjukkan fold yang melewatkan seluruh promosi. |
+| 29–35 | Gambar batang berdampingan, cantumkan nilai, nama sumbu dan legenda lalu tampilkan. |
+| 36–37 | Beri tahu jika video belum cukup untuk validasi. |
 
 </details>
 
@@ -413,7 +453,7 @@ Buka bagian yang ingin dipelajari. Nomor baris notebook dihitung mulai dari 1 di
 |---|---|
 | 1–2 | Latih pipeline untuk demo dengan seluruh data pengembangan berlabel. |
 | 4–5 | Catat asal label pada model dan siapkan kalimat yang bisa kamu ganti. |
-| 6–7 | Perlihatkan C, ambang dan prediksi contoh. Contoh buatan ini tidak masuk pengukuran F1. |
+| 6–7 | Perlihatkan C, pangkat, ambang dan prediksi contoh. Contoh buatan ini tidak masuk pengukuran F1. |
 
 </details>
 
@@ -555,30 +595,38 @@ Buka bagian yang ingin dipelajari. Nomor baris notebook dihitung mulai dari 1 di
 | [16–18](src/labelling.py#L16-L18) | Tentukan nama LLM dan instruksi untuk membaca komentar sebagai data. |
 | [19–24](src/labelling.py#L19-L24) | Jelaskan arti A sampai E dan perbedaan antara promosi, kritik dan komentar biasa. |
 | [25–33](src/labelling.py#L25-L33) | Berikan contoh buatan untuk setiap kategori. Tidak ada teks dari video uji dalam contoh. |
-| [35–41](src/labelling.py#L35-L41) | Simpan arti kode untuk memvalidasi satu huruf jawaban. |
-| [44](src/labelling.py#L44) | Buat penanda versi dari nama model dan 12 karakter awal hash prompt. |
-| [47–50](src/labelling.py#L47-L50) | Bungkus satu teks dengan format percakapan Qwen dan pisahkan isi komentar dari instruksi. |
-| [51–53](src/labelling.py#L51-L53) | Batasi jawaban ke satu kode A–E. Gunakan temperature 0 dan koneksi ke komputer sendiri. |
-| [54–59](src/labelling.py#L54-L59) | Kirim satu permintaan, baca jawaban JSON dan tutup koneksi. |
-| [60–67](src/labelling.py#L60-L67) | Tolak kegagalan server, alias model berbeda, jawaban di luar pilihan atau teks yang terpotong. |
-| [70–71](src/labelling.py#L70-L71) | Ubah D dan E menjadi 1, lalu A, B dan C menjadi 0. |
-| [74–79](src/labelling.py#L74-L79) | Periksa kolom CSV, ID unik, versi, kategori, label biner dan tanda tinjauan. |
-| [82–89](src/labelling.py#L82-L89) | Baca pembagian video, pastikan ID terpisah dan siapkan hanya ID beserta teks pengembangan. |
-| [90–94](src/labelling.py#L90-L94) | Lanjutkan hasil yang belum selesai hanya jika daftar ID dan versi sumber masih cocok. |
-| [96–103](src/labelling.py#L96-L103) | Kerjakan maksimal 12 permintaan lokal bersamaan. Pasangkan setiap jawaban dengan ID yang sesuai. Hanya teks satu komentar yang dikirim per permintaan. |
-| [104–107](src/labelling.py#L104-L107) | Simpan progres per 200 komentar ke file sementara dan tampilkan jumlah yang selesai. |
-| [108–112](src/labelling.py#L108-L112) | Periksa kelengkapan serta kategori sebelum memperbarui labelling_ai.csv. |
-| [115–120](src/labelling.py#L115-L120) | Pastikan kolom, ID dan teks lembar manual sesuai dengan sumber. |
-| [121–126](src/labelling.py#L121-L126) | Periksa status, draf dan label yang telah dikonfirmasi. |
-| [129–133](src/labelling.py#L129-L133) | Tolak label LLM yang kurang, berlebih atau berasal dari versi lain. |
-| [136–141](src/labelling.py#L136-L141) | Ambil semua kategori C, D dan E serta sampel acak 100 komentar A atau B. |
-| [144–153](src/labelling.py#L144-L153) | Cegah penimpaan jawaban atau draf pengembangan yang sudah ada. |
-| [155–160](src/labelling.py#L155-L160) | Acak urutan dan tulis review.csv berisi teks serta ID, tanpa saran LLM. |
-| [163–169](src/labelling.py#L163-L169) | Periksa pemisahan video dan ID, lalu gunakan jawaban LLM sebagai target awal. |
-| [170–176](src/labelling.py#L170-L176) | Jika tinjauan lengkap dan sesuai sampel, ganti hanya target yang diperiksa manusia. |
-| [178–183](src/labelling.py#L178-L183) | Gabungkan label lewat ID, saring komentar mirip, cek jumlah minimum dan kembalikan tabel beserta sumber label. |
-| [186–195](src/labelling.py#L186-L195) | Baca pilihan untuk membuat ulang label atau menyiapkan sampel tinjauan. |
-| [196–201](src/labelling.py#L196-L201) | Jika tidak ada pilihan, periksa status data tanpa menjalankan LLM. Tampilkan pesan bila terjadi kesalahan. |
+| [35–41](src/labelling.py#L35-L41) | Prompt kedua mencari dugaan promosi yang perlu dibaca lagi dengan memberi perhatian pada penyamaran. |
+| [43–49](src/labelling.py#L43-L49) | Simpan makna lima kategori. |
+| [52–53](src/labelling.py#L52-L53) | Tandai versi dengan nama model dan 12 karakter awal hash setiap prompt. |
+| [56–59](src/labelling.py#L56-L59) | Bungkus satu teks dengan format percakapan Qwen dan pisahkan isi komentar dari instruksi. |
+| [60–62](src/labelling.py#L60-L62) | Batasi jawaban ke satu kode A–E. Gunakan temperature 0 dan koneksi ke komputer sendiri. |
+| [63–68](src/labelling.py#L63-L68) | Kirim satu permintaan, baca jawaban JSON dan tutup koneksi. |
+| [69–76](src/labelling.py#L69-L76) | Tolak kegagalan server, alias model berbeda, jawaban di luar pilihan atau teks yang terpotong. |
+| [79–80](src/labelling.py#L79-L80) | Ubah D dan E menjadi 1, lalu A, B dan C menjadi 0. |
+| [83–88](src/labelling.py#L83-L88) | Periksa susunan kolom dengan atau tanpa audit. Utamakan kategori C, D dan E. |
+| [89–95](src/labelling.py#L89-L95) | Periksa versi kedua, pilihan kategori, target biner dan alasan setiap perubahan. Sertakan koreksi dalam tinjauan. |
+| [96–99](src/labelling.py#L96-L99) | Pastikan ID unik dan jawaban, sumber, kategori serta prioritas konsisten. |
+| [102–108](src/labelling.py#L102-L108) | Cegah penggantian sampel setelah labelling manusia dimulai. |
+| [111–121](src/labelling.py#L111-L121) | Ambil hanya ID dan teks pengembangan. Lindungi koreksi AI dan pekerjaan manusia. |
+| [122–126](src/labelling.py#L122-L126) | Lanjutkan hasil yang belum selesai hanya jika daftar ID dan versi sumber masih cocok. |
+| [128–135](src/labelling.py#L128-L135) | Kerjakan maksimal 12 permintaan lokal bersamaan. Pasangkan setiap jawaban dengan ID yang sesuai. Hanya teks satu komentar yang dikirim per permintaan. |
+| [136–139](src/labelling.py#L136-L139) | Simpan progres per 200 komentar ke file sementara dan tampilkan jumlah yang selesai. |
+| [140–144](src/labelling.py#L140-L144) | Periksa kelengkapan serta kategori sebelum memperbarui labelling_ai.csv. |
+| [147–152](src/labelling.py#L147-L152) | Pastikan kolom, ID dan teks lembar manual sesuai dengan sumber. |
+| [153–158](src/labelling.py#L153-L158) | Periksa status, draf dan label yang telah dikonfirmasi. |
+| [161–165](src/labelling.py#L161-L165) | Tolak label LLM yang kurang, berlebih atau berasal dari versi lain. |
+| [168–175](src/labelling.py#L168-L175) | Baca data pengembangan, tolak penggantian hasil audit dan periksa status lembar manual. |
+| [176–182](src/labelling.py#L176-L182) | Minta satu jawaban per teks tanpa memberikan label pertama ke Qwen. Catat kandidat dan pertahankan target awal. |
+| [183–188](src/labelling.py#L183-L188) | Validasi dan simpan kedua putaran dalam CSV yang sama. |
+| [191–196](src/labelling.py#L191-L196) | Pilih semua kasus prioritas dan 100 kasus lain secara acak. |
+| [199–203](src/labelling.py#L199-L203) | Periksa data dan pastikan lembar dapat disiapkan. |
+| [204–209](src/labelling.py#L204-L209) | Acak dan tulis review.csv tanpa saran label. |
+| [212–219](src/labelling.py#L212-L219) | Pastikan ID dan video terpisah. Gunakan target hasil audit bila tersedia. |
+| [220–226](src/labelling.py#L220-L226) | Jika tinjauan lengkap dan sesuai sampel, ganti hanya target yang diperiksa manusia. |
+| [228–233](src/labelling.py#L228-L233) | Gabungkan label lewat ID, saring komentar mirip, cek jumlah minimum dan kembalikan tabel beserta sumber label. |
+| [236–241](src/labelling.py#L236-L241) | Siapkan pilihan untuk memberi label awal, menjalankan prompt kedua atau membuat lembar tinjauan. |
+| [242–248](src/labelling.py#L242-L248) | Lakukan langkah yang diminta sesuai urutan. |
+| [249–254](src/labelling.py#L249-L254) | Jika tanpa opsi, tampilkan status data. Hentikan proses dengan pesan yang jelas bila ada masalah. |
 
 </details>
 
