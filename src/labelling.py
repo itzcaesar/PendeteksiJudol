@@ -189,11 +189,16 @@ def cek_ulang():
 
 
 def sampel_tinjau(ai):
-    # Tinjau semua dugaan promosi dan kasus meragukan, ditambah sampel acak lainnya.
-    prioritas = ai.perlu_tinjau.eq("1")
-    biasa = ai.loc[~prioritas, "cid"]
-    acak = biasa.sample(n=min(100, len(biasa)), random_state=42)
-    return set(ai.loc[prioritas, "cid"]) | set(acak)
+    # Semua dugaan promosi, koreksi dan kasus ragu dari putaran pertama.
+    prioritas = ai.kategori.isin(["C", "D", "E"])
+    if "cek_kedua" in ai:
+        prioritas |= ai.cek_kedua.isin(["D", "E"]) | ai.label_ai.ne(ai.label_audit)
+    ragu = ai.perlu_tinjau.eq("1") & ~prioritas
+    sampel = set(ai.loc[prioritas, "cid"])
+    for kelompok in (ragu, ai.perlu_tinjau.eq("0")):
+        id_komentar = ai.loc[kelompok, "cid"]
+        sampel.update(id_komentar.sample(n=min(100, len(id_komentar)), random_state=42))
+    return sampel
 
 
 def siapkan_tinjauan():
@@ -225,7 +230,8 @@ def data_latih(pengembangan, uji):
             jawaban.update(tinjauan.set_index("cid").label)
             acuan = "LLM dengan tinjauan manusia"
 
-    data = pengembangan[["cid", "video_id", "text"]].copy()
+    terpisah = cleaning.saring_penulis(pengembangan, uji)
+    data = terpisah[["cid", "video_id", "text"]].copy()
     data["label"] = data.cid.map(jawaban).astype(int)
     data = cleaning.saring_kemiripan(data, uji.text)
     if len(data) < 500:

@@ -49,19 +49,33 @@ def siapkan_data():
     return mentah, sumber, pengembangan, uji
 
 
+def tanpa_akun(teks):
+    """Hilangkan sapaan @akun agar model tidak menghafal nama pengguna."""
+    return re.sub(r"(?<!\w)@[\w.-]+", " ", rapikan(teks)).strip()
+
+
+def saring_penulis(pengembangan, uji):
+    # Simpan penulis hanya pada video pertama dan dahulukan bagian uji.
+    akun = pengembangan.author.map(bersihkan)
+    akun_uji = set(uji.author.map(bersihkan))
+    pertama = pengembangan.groupby(akun).video_id.transform("first")
+    simpan = akun.ne("") & ~akun.isin(akun_uji) & pengembangan.video_id.eq(pertama)
+    return pengembangan.loc[simpan].copy()
+
+
 def saring_kemiripan(calon, teks_uji):
     """Keluarkan salinan yang mirip dengan uji atau komentar latih sebelumnya."""
     from sklearn.feature_extraction.text import CountVectorizer
     from sklearn.metrics.pairwise import cosine_similarity
 
     def kunci(teks):
-        bersih = bersihkan(teks)
-        return re.sub(r"[\W_]+", " ", bersih).strip() or bersih
+        bersih = bersihkan(tanpa_akun(teks))
+        return re.sub(r"[\W_]+", "", bersih)
 
     # Letakkan uji lebih dulu agar salinan pengembangan yang disisihkan.
     semua = pd.concat([teks_uji, calon.text], ignore_index=True).map(kunci)
-    simpan = ~semua.duplicated()
-    panjang = semua[simpan & semua.str.len().ge(30)]
+    simpan = semua.str.contains(r"[^\W\d_]", regex=True) & ~semua.duplicated()
+    panjang = semua[simpan & semua.str.len().ge(24)]
     if not panjang.empty:
         # Vektor biner ini hanya untuk deteksi duplikat, terpisah dari TF-IDF model.
         potongan = CountVectorizer(analyzer="char", ngram_range=(5, 5), binary=True)
