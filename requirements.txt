@@ -6,3 +6,4 @@ threadpoolctl
 youtube-comment-downloader>=0.1.84
 ipykernel
 Jinja2
+yt-dlp

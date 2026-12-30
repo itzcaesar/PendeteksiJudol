@@ -3,7 +3,7 @@ let sesi, sibuk = false, selesai = false;
 
 function tampilkan(data, aksi) {
   sesi = data;
-  elemen('jenis').textContent = data.jenis === 'Uji' ? 'Data uji' : 'Data pengembangan';
+  elemen('jenis').textContent = data.jenis + ' · ' + data.berkas;
   elemen('jumlah').textContent = data.dinilai + ' / ' + data.total + ' dinilai';
   elemen('ringkasan').textContent = (data.dinilai - data.draf) + ' di CSV · ' +
     data.draf + ' dalam draf · ' + data.dilewati + ' dilewati';
@@ -43,7 +43,7 @@ async function jalankan(aksi) {
     const respons = aksi ? await fetch('/aksi', {
       method:'POST', headers:{'Content-Type':'application/json'},
       body:JSON.stringify({aksi, langkah:sesi?.langkah})
-    }) : await fetch('/antrean');
+    }) : await fetch('/komentar');
     const data = await respons.json();
     if (!respons.ok) throw new Error(data.galat || 'Muat ulang halaman untuk melanjutkan.');
     if (data.selesai) {
@@ -52,7 +52,7 @@ async function jalankan(aksi) {
       const adaDraf = sesi.draf || sesi.dilewati;
       const judul = diterapkan ? 'Label tersimpan' : adaDraf ? 'Draf tersimpan' : 'Sesi selesai';
       const pesan = diterapkan ? sesi.draf + ' label sudah tersimpan di CSV. Kamu bisa menutup tab ini.'
-        : adaDraf ? 'Buka kembali halaman penilaian untuk melanjutkan dari komentar terakhir.'
+        : adaDraf ? 'Jalankan python menu.py dan buka daftar yang sama untuk melanjutkan draf.'
         : 'Kamu bisa menutup tab ini.';
       document.querySelector('main').innerHTML = '<article><h1>' + judul + '</h1><p>' + pesan + '</p></article>';
       elemen('keluar').disabled = true;
@@ -63,7 +63,7 @@ async function jalankan(aksi) {
   } catch (masalah) {
     elemen('status').textContent = 'Periksa status penyimpanan';
     elemen('galat').textContent = masalah instanceof TypeError
-      ? 'Koneksi terputus. Buka lagi halaman penilaian untuk melihat jawaban terakhir.'
+      ? 'Koneksi terputus. Buka lagi halaman labelling untuk melihat jawaban terakhir.'
       : masalah.message;
   } finally {
     sibuk = false;
@@ -77,7 +77,7 @@ elemen('tutup').onclick = () => elemen('pedoman').close();
 elemen('keluar').onclick = () => jalankan('keluar');
 elemen('terapkan').onclick = () => {
   if (sibuk) return;
-  const berkas = sesi.jenis === 'Uji' ? 'test.csv' : 'review.csv';
+  const berkas = sesi.berkas;
   elemen('rincian').textContent = sesi.draf + ' label akan disimpan di ' + berkas +
     '. Komentar yang kamu lewati bisa dinilai nanti. Setelah disimpan, label tidak bisa dibatalkan dengan Ctrl + Z.';
   elemen('konfirmasi').showModal();

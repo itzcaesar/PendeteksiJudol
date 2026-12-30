@@ -21,15 +21,15 @@ def buka_lembar(nama):
     if list(lembar) != ["cid", "text", "label", "checked"]:
         raise ValueError(f"Kolom {berkas.name} tidak sesuai.")
     if lembar.cid.duplicated().any() or lembar.cid.eq("").any() or not lembar.checked.isin(["0", "1"]).all():
-        raise ValueError("Periksa ID dan status penilaian.")
+        raise ValueError("Periksa ID dan status labelling.")
     if not lembar.loc[lembar.checked == "1", "label"].isin(["0", "1"]).all():
         raise ValueError("Label harus 0 atau 1.")
 
     # Teman yang memberi label cukup menerima lembar kosong dan alat ini.
-    if (DATA / "labeled.csv").exists():
-        sumber = pd.read_csv(DATA / "labeled.csv", usecols=["cid", "text", "split"],
+    if (DATA / "comments.csv").exists():
+        sumber = pd.read_csv(DATA / "comments.csv", usecols=["cid", "text", "split"],
                              dtype=str, keep_default_na=False)
-        bagian = "dev" if nama == "review" else "test"
+        bagian = "test" if nama == "test" else "dev"
         teks = sumber[sumber.split == bagian].set_index("cid").text
         if not lembar.text.eq(lembar.cid.map(teks)).all():
             raise ValueError(f"ID atau isi {berkas.name} berbeda dari sumber.")
@@ -78,6 +78,7 @@ class Sesi:
         indeks = self.indeks[cid] if cid is not None else None
         return {
             "jenis": self.jenis,
+            "berkas": self.berkas.name,
             "total": len(self.lembar),
             "dinilai": len(self.lembar) - len(self.belum) + len(self.jawaban),
             "draf": len(self.jawaban),
@@ -175,11 +176,11 @@ class Halaman(BaseHTTPRequestHandler):
 
     def do_GET(self):
         if self.path == "/":
-            self.kirim((FOLDER / "anotasi.html").read_bytes(), tipe="text/html")
-        elif self.path in ("/anotasi.css", "/anotasi.js"):
+            self.kirim((FOLDER / "labelling.html").read_bytes(), tipe="text/html")
+        elif self.path in ("/labelling.css", "/labelling.js"):
             tipe = "text/css" if self.path.endswith(".css") else "text/javascript"
             self.kirim((FOLDER / self.path[1:]).read_bytes(), tipe=tipe)
-        elif self.path == "/antrean" and self.headers.get("Host") == self.server.alamat:
+        elif self.path == "/komentar" and self.headers.get("Host") == self.server.alamat:
             with self.server.kunci:
                 self.kirim(self.server.sesi.tampilan())
         else:
@@ -218,7 +219,7 @@ def buka(nama="review", *, buka_browser=True):
         server.kunci = Lock()
         server.alamat = f"127.0.0.1:{server.server_port}"
         url = "http://" + server.alamat
-        print(f"Pelabelan {sesi.jenis} · {url}", flush=True)
+        print(f"Labelling {sesi.jenis} · {url}", flush=True)
         print("Biarkan terminal terbuka. Di browser, pilih Simpan draf & keluar atau Simpan label ke CSV.")
         if buka_browser:
             webbrowser.open(url)
