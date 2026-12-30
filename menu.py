@@ -34,10 +34,12 @@ def buka_notebook():
 
 
 def scraping(pilihan):
-    from src.data_youtube import utama
     if pilihan == "4":
-        utama(["--bersihkan"])
+        from src.cleaning import bersihkan_hasil
+        bersihkan_hasil()
         return
+
+    from src.scraping import utama
     prompt = "Tautan YouTube" if pilihan == "2" else "Kata kunci"
     sumber = input(f"{prompt} (Enter untuk kembali) > ").strip()
     if not sumber:
