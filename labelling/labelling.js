@@ -12,6 +12,13 @@ function tampilkan(data, aksi) {
   elemen('keluar').textContent = data.draf || data.dilewati || data.nomor ? 'Simpan draf & keluar' : 'Keluar';
   elemen('progres').max = data.total || 1;
   elemen('progres').value = data.dinilai;
+  const sisa = data.total - data.dinilai;
+  const sesiKe = Math.floor(data.dinilai / 50) + 1;
+  const target = Math.min(sesiKe * 50, data.total);
+  elemen('target').textContent = sisa
+    ? 'Bagian ' + sesiKe + ' dari ' + Math.ceil(data.total / 50) + ' · ' +
+      (target - data.dinilai) + ' lagi di bagian ini · ' + sisa + ' tersisa'
+    : 'Semua komentar sudah diberi label.';
   const habis = data.nomor === null;
   elemen('kartu').hidden = habis;
   elemen('akhir').hidden = !habis;
@@ -52,7 +59,7 @@ async function jalankan(aksi) {
       const adaDraf = sesi.draf || sesi.dilewati;
       const judul = diterapkan ? 'Label tersimpan' : adaDraf ? 'Draf tersimpan' : 'Sesi selesai';
       const pesan = diterapkan ? sesi.draf + ' label sudah tersimpan di CSV. Kamu bisa menutup tab ini.'
-        : adaDraf ? 'Jalankan python menu.py dan buka daftar yang sama untuk melanjutkan draf.'
+        : adaDraf ? 'Buka lagi lembar yang sama dari folder ini untuk melanjutkan draf.'
         : 'Kamu bisa menutup tab ini.';
       document.querySelector('main').innerHTML = '<article><h1>' + judul + '</h1><p>' + pesan + '</p></article>';
       elemen('keluar').disabled = true;

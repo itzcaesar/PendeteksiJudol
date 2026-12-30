@@ -18,6 +18,7 @@ h1,h2,p{margin:0}
 h1{font-size:clamp(24px,3.3vw,33px);letter-spacing:-.8px;line-height:1.25}
 .kecil{display:flex;align-items:center;gap:8px;font-size:12px;letter-spacing:1.4px;text-transform:uppercase;font-weight:700;color:var(--hijau)}
 .kecil svg{width:16px;height:16px}
+#target{margin:12px 0;line-height:1.5}
 #jenis{margin-bottom:6px}
 #jumlah{font-variant-numeric:tabular-nums;color:var(--redup);white-space:nowrap}
 progress{appearance:none;width:100%;display:block;height:6px;border:0;background:var(--garis);border-radius:6px;margin:20px 0 26px;overflow:hidden}

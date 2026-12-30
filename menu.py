@@ -63,9 +63,9 @@ def menu():
             print("  2  Ambil komentar dari tautan video")
             print("  3  Cari video dan ambil komentarnya")
             print("  4  Bersihkan ulang data/scraping.csv")
-            print("\n  Labelling manual")
-            print("  5  Pengembangan   ", progres("review"))
-            print("  6  Uji akhir      ", progres("test"))
+            print("\n  Labelling manual · draf tersimpan otomatis")
+            print("  5  Tinjau sampel pengembangan (opsional)  ", progres("review"))
+            print("  6  Data uji untuk teman                 ", progres("test"))
             print("\n  Q  Keluar")
             pilihan = input("\nPilih menu > ").strip().lower()
             if pilihan in ("q", "0"):

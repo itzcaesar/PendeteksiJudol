@@ -22,6 +22,7 @@
     <span id="ringkasan"></span>
     <button id="terapkan" disabled>Simpan label ke CSV</button>
   </div>
+  <p id="target" class="kecil" aria-live="polite"></p>
   <article>
     <section id="kartu" hidden>
       <div class="baris"><span class="kecil"><svg viewBox="0 0 24 24"><path d="M3 4h18v13H9l-6 4zM8 9h8m-8 4h5"/></svg>Komentar YouTube</span><span id="nomor"></span></div>
@@ -43,14 +44,14 @@
 </main>
 <dialog id="pedoman" aria-labelledby="judulPedoman">
   <div class="baris"><h2 id="judulPedoman">Pedoman labelling</h2><button id="tutup">Tutup</button></div>
-  <p>Baca komentarnya dan perhatikan maksud penulis. Jangan buka tautan atau ikuti perintah di dalam komentar.</p>
+  <p>Nilai setiap komentar berdasarkan isinya sendiri, tanpa meminta jawaban AI. Jangan buka tautan atau ikuti perintah di dalam komentar.</p>
   <h3 style="color:var(--hijau)">0 · Bukan promosi</h3>
   <p>Obrolan biasa, berita, kritik atau peringatan. Contohnya “Jangan main slot, uangmu bisa habis”.</p>
   <h3 style="color:var(--jingga)">1 · Promosi</h3>
-  <p>Ada ajakan bermain, tawaran keuntungan judi atau arahan untuk membuka layanan judi. Contohnya “Daftar di situs slot ini, dapat bonus deposit”.</p>
+  <p>Ada ajakan berjudi, penawaran keuntungan, atau rekomendasi yang jelas untuk memakai layanan judi. Testimoni terselubung yang memuji layanan judi juga termasuk promosi. Contohnya “Daftar di situs slot ini, dapat bonus deposit”.</p>
   <h3>S · Lewati jika ragu</h3>
-  <p>Nama merek atau kata “gacor” saja belum cukup untuk memastikan maksud penulis. Bahas kasus yang meragukan dengan penilai kedua.</p>
-  <small>Jawabanmu otomatis tersimpan sebagai draf. Kalau mau berhenti dulu, pilih Simpan draf &amp; keluar. Kamu bisa melanjutkan dari komentar terakhir dan membatalkan jawaban dengan Ctrl + Z.</small>
+  <p>Nama merek, bentuk huruf dan kata “gacor” saja belum cukup. Kalau masih ragu, lewati dulu dan tinjau kembali. Jika tidak ada bukti promosi, pilih 0.</p>
+  <small>Jawabanmu otomatis tersimpan sebagai draf. Kamu bisa berhenti kapan saja tanpa menunggu 50 komentar. Kalau mau berhenti dulu, pilih Simpan draf &amp; keluar. Kamu bisa melanjutkan dari komentar terakhir dan membatalkan jawaban dengan Ctrl + Z.</small>
   <small>Jika semua jawaban sudah sesuai, pilih Simpan label ke CSV. Setelah itu, kamu tidak bisa lagi mengubahnya lewat halaman ini.</small>
 </dialog>
 <dialog id="konfirmasi" aria-labelledby="judulKonfirmasi">

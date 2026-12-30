@@ -39,7 +39,7 @@ def buka_lembar(nama):
 class Sesi:
     def __init__(self, nama):
         self.lembar, self.berkas = buka_lembar(nama)
-        self.jenis = "Pengembangan" if nama == "review" else "Uji"
+        self.jenis = "Tinjauan pengembangan" if nama == "review" else "Uji manual"
         self.draf = self.berkas.with_suffix(".draf.json")
         self.versi_csv = sha256(self.berkas.read_bytes()).hexdigest()
         self.versi_draf = self.baca_draf()
@@ -212,7 +212,7 @@ class Halaman(BaseHTTPRequestHandler):
             self.kirim({"galat": "Gagal menyimpan. Periksa izin folder data dan tutup Excel, lalu coba lagi."}, 500)
 
 
-def buka(nama="review", *, buka_browser=True):
+def buka(nama="test", *, buka_browser=True):
     sesi = Sesi(nama)
     with ThreadingHTTPServer(("127.0.0.1", 0), Halaman) as server:
         server.sesi = sesi
@@ -228,7 +228,7 @@ def buka(nama="review", *, buka_browser=True):
 
 if __name__ == "__main__":
     try:
-        buka(sys.argv[1] if len(sys.argv) > 1 else "review")
+        buka(sys.argv[1] if len(sys.argv) > 1 else "test")
     except (ValueError, OSError, KeyError) as masalah:
         print(f"Daftar komentar tidak bisa dibuka. Periksa folder data.\n{masalah}")
         raise SystemExit(1)

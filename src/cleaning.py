@@ -50,28 +50,32 @@ def siapkan_data():
 
 
 def saring_kemiripan(calon, teks_uji):
-    # Pemeriksaan duplikat menggunakan isi teks saja, tanpa label uji.
+    """Keluarkan salinan yang mirip dengan uji atau komentar latih sebelumnya."""
+    from sklearn.feature_extraction.text import CountVectorizer
+    from sklearn.metrics.pairwise import cosine_similarity
+
     def kunci(teks):
         bersih = bersihkan(teks)
         return re.sub(r"[\W_]+", " ", bersih).strip() or bersih
 
-    def potongan(teks):
-        return {teks[i:i+5] for i in range(len(teks) - 4)}
-
-    terlihat = set(teks_uji.map(kunci))
-    pembanding = [potongan(teks) for teks in terlihat if len(teks) >= 30]
-    unik = []
-    for i, teks in calon.text.map(kunci).items():
-        if teks in terlihat:
-            continue
-        terlihat.add(teks)
-        if len(teks) >= 30:
-            baru = potongan(teks)
-            if any(len(baru & lama) >= 0.90 * (len(baru) * len(lama)) ** 0.5 for lama in pembanding):
-                continue
-            pembanding.append(baru)
-        unik.append(i)
-    return calon.loc[unik].reset_index(drop=True)
+    # Letakkan uji lebih dulu agar salinan pengembangan yang disisihkan.
+    semua = pd.concat([teks_uji, calon.text], ignore_index=True).map(kunci)
+    simpan = ~semua.duplicated()
+    panjang = semua[simpan & semua.str.len().ge(30)]
+    if not panjang.empty:
+        # Vektor biner ini hanya untuk deteksi duplikat, terpisah dari TF-IDF model.
+        potongan = CountVectorizer(analyzer="char", ngram_range=(5, 5), binary=True)
+        matriks = potongan.fit_transform(panjang)
+        for awal in range(0, len(panjang), 256):
+            skor = cosine_similarity(matriks[awal:awal + 256], matriks)
+            for i, baris in enumerate(skor, start=awal):
+                indeks = panjang.index[i]
+                if indeks < len(teks_uji):
+                    continue
+                mirip = panjang.index[:i][baris[:i] >= 0.90 - 1e-12]
+                if len(mirip) and simpan.loc[mirip].any():
+                    simpan.at[indeks] = False
+    return calon.loc[simpan.iloc[len(teks_uji):].to_numpy()].reset_index(drop=True)
 
 
 def bersihkan_hasil(komentar_baru=()):
