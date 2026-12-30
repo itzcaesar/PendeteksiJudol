@@ -3,8 +3,7 @@ let sesi, sibuk = false, selesai = false;
 
 function tampilkan(data, aksi) {
   sesi = data;
-  elemen('jenis').textContent = data.jenis === 'Latihan' ? 'Latihan dengan salinan data' :
-    data.jenis === 'Uji' ? 'Data uji' : 'Data pengembangan';
+  elemen('jenis').textContent = data.jenis === 'Uji' ? 'Data uji' : 'Data pengembangan';
   elemen('jumlah').textContent = data.dinilai + ' / ' + data.total + ' dinilai';
   elemen('ringkasan').textContent = (data.dinilai - data.draf) + ' di CSV · ' +
     data.draf + ' dalam draf · ' + data.dilewati + ' dilewati';
@@ -56,12 +55,6 @@ async function jalankan(aksi) {
         : adaDraf ? 'Buka kembali halaman penilaian untuk melanjutkan dari komentar terakhir.'
         : 'Kamu bisa menutup tab ini.';
       document.querySelector('main').innerHTML = '<article><h1>' + judul + '</h1><p>' + pesan + '</p></article>';
-      if (location.pathname === '/label') {
-        const tautan = document.createElement('a');
-        tautan.href = '/';
-        tautan.textContent = 'Kembali ke demo';
-        document.querySelector('article').append(tautan);
-      }
       elemen('keluar').disabled = true;
       elemen('bantuan').disabled = true;
     } else {

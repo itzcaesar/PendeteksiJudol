@@ -1,24 +1,51 @@
 """Buka satu daftar komentar di browser untuk dinilai secara manual."""
 from hashlib import sha256
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 import json
+import sys
 from threading import Lock
 import webbrowser
 
-import paths
-from nilai import buka_antrean
+import pandas as pd
+
+FOLDER = Path(__file__).resolve().parent
+DATA = FOLDER.parent / "data"
+
+
+def buka_lembar(nama):
+    if nama not in ("review", "test"):
+        raise ValueError("Pilih review atau test.")
+    berkas = DATA / f"{nama}.csv"
+    lembar = pd.read_csv(berkas, dtype=str, keep_default_na=False)
+    if list(lembar) != ["cid", "text", "label", "checked"]:
+        raise ValueError(f"Kolom {berkas.name} tidak sesuai.")
+    if lembar.cid.duplicated().any() or lembar.cid.eq("").any() or not lembar.checked.isin(["0", "1"]).all():
+        raise ValueError("Periksa ID dan status penilaian.")
+    if not lembar.loc[lembar.checked == "1", "label"].isin(["0", "1"]).all():
+        raise ValueError("Label harus 0 atau 1.")
+
+    # Teman yang memberi label cukup menerima lembar kosong dan alat ini.
+    if (DATA / "labeled.csv").exists():
+        sumber = pd.read_csv(DATA / "labeled.csv", usecols=["cid", "text", "split"],
+                             dtype=str, keep_default_na=False)
+        bagian = "dev" if nama == "review" else "test"
+        teks = sumber[sumber.split == bagian].set_index("cid").text
+        if not lembar.text.eq(lembar.cid.map(teks)).all():
+            raise ValueError(f"ID atau isi {berkas.name} berbeda dari sumber.")
+    return lembar, berkas
 
 
 class Sesi:
-    def __init__(self, nama, *, pembaca=buka_antrean):
-        self.lembar, self.berkas = pembaca(nama)
+    def __init__(self, nama):
+        self.lembar, self.berkas = buka_lembar(nama)
         self.jenis = "Pengembangan" if nama == "review" else "Uji"
         self.draf = self.berkas.with_suffix(".draf.json")
         self.versi_csv = sha256(self.berkas.read_bytes()).hexdigest()
         self.versi_draf = self.baca_draf()
         self.langkah = 0
         self.indeks = dict(zip(self.lembar.cid, self.lembar.index))
-        self.belum = list(self.lembar.loc[self.lembar.checked == 0, "cid"])
+        self.belum = list(self.lembar.loc[self.lembar.checked == "0", "cid"])
         self.jawaban, self.dilewati, self.riwayat = {}, [], []
         if self.versi_draf:
             self.pulihkan()
@@ -86,7 +113,7 @@ class Sesi:
             raise ValueError("Belum ada label untuk diterapkan.")
         perubahan = self.lembar.copy()
         for cid, label in self.jawaban.items():
-            perubahan.loc[self.indeks[cid], ["label", "checked"]] = [label, 1]
+            perubahan.loc[self.indeks[cid], ["label", "checked"]] = [label, "1"]
         sementara = self.berkas.with_suffix(".csv.tmp")
         perubahan.to_csv(sementara, index=False, encoding="utf-8-sig")
         self.periksa_versi()
@@ -148,10 +175,10 @@ class Halaman(BaseHTTPRequestHandler):
 
     def do_GET(self):
         if self.path == "/":
-            self.kirim((paths.WEB / "anotasi.html").read_bytes(), tipe="text/html")
-        elif self.path in ("/static/anotasi.css", "/static/anotasi.js"):
+            self.kirim((FOLDER / "anotasi.html").read_bytes(), tipe="text/html")
+        elif self.path in ("/anotasi.css", "/anotasi.js"):
             tipe = "text/css" if self.path.endswith(".css") else "text/javascript"
-            self.kirim((paths.WEB / self.path[1:]).read_bytes(), tipe=tipe)
+            self.kirim((FOLDER / self.path[1:]).read_bytes(), tipe=tipe)
         elif self.path == "/antrean" and self.headers.get("Host") == self.server.alamat:
             with self.server.kunci:
                 self.kirim(self.server.sesi.tampilan())
@@ -200,9 +227,9 @@ def buka(nama="review", *, buka_browser=True):
 
 if __name__ == "__main__":
     try:
-        buka()
+        buka(sys.argv[1] if len(sys.argv) > 1 else "review")
     except (ValueError, OSError, KeyError) as masalah:
-        print(f"Daftar komentar tidak bisa dibuka. Periksa menu 2 dan 3.\n{masalah}")
+        print(f"Daftar komentar tidak bisa dibuka. Periksa folder data.\n{masalah}")
         raise SystemExit(1)
     except KeyboardInterrupt:
         print("Sesi dihentikan.")
