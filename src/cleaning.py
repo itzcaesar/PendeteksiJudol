@@ -118,9 +118,29 @@ def jejak_merek(teks):
 
 def saring_merek(calon, teks_uji):
     """Sisihkan komentar pengembangan yang berbagi pola nama dengan komentar uji."""
-    merek_uji = set(teks_uji.map(jejak_merek).explode().dropna())
-    aman = calon.text.map(lambda teks: merek_uji.isdisjoint(jejak_merek(teks)))
-    return calon.loc[aman].reset_index(drop=True)
+    jejak = jejak_kampanye(pd.concat([calon.text, teks_uji], ignore_index=True))
+    merek_uji = set(jejak.iloc[len(calon):].explode().dropna())
+    aman = jejak.iloc[:len(calon)].map(merek_uji.isdisjoint)
+    return calon.loc[aman.to_numpy()].reset_index(drop=True)
+
+
+def kunci_kampanye(teks):
+    """Seragamkan huruf hias, spasi, tanda baca dan beberapa huruf yang mirip."""
+    variasi = str.maketrans("аеіорсхуя", "aeiopcxyr")
+    teks = normalisasi(tanpa_akun(teks)).lower()
+    teks = teks.translate(KAPITAL_KECIL).translate(KOTAK).translate(variasi).translate(LEET)
+    return re.sub(r"[^a-z0-9]", "", teks).replace("wln", "win")
+
+
+def jejak_kampanye(teks):
+    """Cari kemunculan ulang pola nama, termasuk yang menempel pada kata lain."""
+    jejak = teks.map(jejak_merek)
+    nama = {s for s in jejak.explode().dropna() if len(s) >= 6 and re.search(r"(?:win|hoki|togel|toto|sgp|[0-9])$", s)}
+    if not nama:
+        return jejak
+    kunci = teks.map(kunci_kampanye)
+    tambahan = kunci.map(lambda t: {pola for pola in nama if pola in t})
+    return pd.Series([a | b for a, b in zip(jejak, tambahan)], index=teks.index)
 
 
 def bersihkan_hasil(komentar_baru=()):
