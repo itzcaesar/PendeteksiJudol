@@ -2,9 +2,9 @@
 
 Buka **[pipeline.ipynb](pipeline.ipynb)** untuk presentasi. Sel 03 menjelaskan jumlah data, sel 08–10 menunjukkan [cara memisahkan training dan validasi](#bagaimana-kami-memisahkan-data-uji), sel 11 menampilkan confusion matrix dan sel 19 merangkum hasil. Baca [panduan per baris](#panduan-per-baris) saat belajar.
 
-> **Hasil utama · F1 gabungan 78,30% pada 18.901 komentar validasi berlabel AI.**
+> **Hasil utama · F1 gabungan 82,35% pada 18.901 komentar validasi berlabel AI.**
 >
-> Kami menggunakan **Logistic Regression**. Model menemukan 83 dari 103 promosi (recall 80,58%). Pada kelompok tanpa huruf hias yang terdeteksi, model menemukan 27 dari 46 promosi. Lihat [analisis 22 kasus lama](#apa-yang-terjadi-pada-22-komentar-lama) dan [alasan accuracy mencapai 99%](#mengapa-accuracy-mencapai-99). Uji akhir menunggu labelling manusia atas 2.152 komentar.
+> **Logistic Regression** menemukan 91 dari 103 promosi (recall 88,35%). Dari 118 komentar yang ditandai, 91 cocok dengan label AI untuk promosi (precision 77,12%). Untuk promosi tanpa huruf hias yang terdeteksi, model menemukan 34 dari 46. Lihat [analisis 14 komentar yang terlewat](#analisis-14-komentar-yang-terlewat), [perbedaan hasil tiap fold](#apakah-hasilnya-lebih-stabil) dan [alasan accuracy mencapai 99%](#mengapa-accuracy-mencapai-99). Uji akhir menunggu labelling manusia atas 2.152 komentar.
 
 ## Dari mana datanya?
 
@@ -105,7 +105,7 @@ Ini disebut *undersampling*. Rasionya berubah dari sekitar satu promosi per 80 k
 “Untuk setiap komentar, kami hitung ciri gaya tulisan dan isi teks. Logistic Regression menggabungkan semua ciri itu menjadi satu skor. Jika skornya mencapai 0,5, komentar ditandai untuk ditinjau manusia. Kami menguji kemampuan model pada video yang tidak dipakai saat melatihnya.”
 
 1. **Siapkan data.** Pisahkan video pengembangan dari video uji, lalu bersihkan data. Qwen memberi label awal untuk pengembangan. Codex meninjau kandidat dan mencatat koreksi beserta alasannya. Temanmu memberi label pada komentar uji secara independen.
-2. **Baca satu komentar dengan dua cara.** Hitung 19 fitur numerik dan representasikan kata serta potongan karakter dengan TF-IDF. Satu komentar tetap menjadi satu baris.
+2. **Baca satu komentar dengan dua cara.** Hitung 20 fitur numerik dan representasikan kata serta potongan karakter dengan TF-IDF. Satu komentar tetap menjadi satu baris.
 3. **Latih satu jenis model.** Logistic Regression cocok untuk klasifikasi dua kelas. Koefisiennya bisa ditelusuri sampai ke kontribusi masing-masing fitur. Regularisasi L2 membatasi bobot yang terlalu besar. Hanya data latih yang menentukan kosakata, skala, bobot dan nilai C.
 4. **Nilai hasil dengan satu ukuran utama.** Setiap komentar dasar diprediksi tepat satu kali saat video asalnya disisihkan. Gabungkan kelima hasil validasi lalu hitung F1. Sampel tambahan hanya masuk bagian latih. Pembagian internal mengikuti aturan yang sama untuk memilih kekuatan regularisasi.
 5. **Gunakan model untuk demo.** Setelah validasi, ambil sampel dari kumpulan pengembangan dan latih ulang pipeline. Setiap komentar baru mendapat satu skor dan satu keputusan. Tidak ada aturan tambahan yang menimpa prediksinya.
@@ -121,43 +121,51 @@ Bandingkan dua baris buatan di sel 04. Saat membaca teks, Python menyamakan bent
 
 Tanpa penyamaan ejaan, dua tulisan itu bisa menghasilkan potongan kata atau karakter yang berbeda. Kalau hanya menyimpan hasil normalisasi, kita kehilangan informasi bahwa tulisan kedua memakai huruf hias. Panjang hias tetap dipakai karena sebagian iklan tidak memuat kata ajakan yang jelas. Untuk pola nama, kami menambahkan informasi apakah komentar juga berisi ajakan, peringatan atau sekadar menyebut nama. Standardisasi angka di sel 07 bertujuan menyamakan skala antarfitur.
 
-**Apakah model hanya mengandalkan huruf hias?** Dalam 20 pengacakan per fitur, F1 turun rata-rata 20,65 poin persentase saat *Huruf hias* diacak, 7,61 poin saat *Merek dan ajakan* diacak dan 6,41 poin saat *Ajakan atau testimoni* diacak. Untuk *Pola promosi singkat*, penurunannya 1,03 poin. Huruf hias masih berpengaruh besar. Karena beberapa ciri berkaitan, angka pada grafik tidak bisa dijumlahkan dan tidak membuktikan bahwa satu fitur menyebabkan seluruh kenaikan F1.
+**Apakah model hanya mengandalkan huruf hias?** Huruf hias masih paling berpengaruh. Setelah 20 kali pengacakan per fitur, F1 turun rata-rata 20,11 poin persentase saat *Huruf hias* diacak, 8,65 poin saat *Merek dan ajakan langsung* diacak dan 5,05 poin saat *Pola promosi singkat* diacak. Model juga memakai konteks.
+
+**Mengapa ada batang negatif?** Saat kolom *Cerita tentang orang lain* diacak, F1 justru naik rata-rata 2,21 poin. Ini tanda bahwa model bisa keliru saat menggunakan kolom tersebut. Kolom lain yang ikut mempertimbangkan konteks cerita tetap utuh selama pengacakan. Pengaruh setiap perubahan belum diuji secara terpisah. Grafik ini tidak membuktikan bahwa menghapus satu kolom lalu melatih ulang model akan menaikkan F1 sebesar itu.
 
 ## Cara membaca hasil
 
 | Acuan AI | Prediksi bukan promosi | Prediksi promosi |
 |---|---:|---:|
-| Bukan promosi | 18.772 benar (TN) | 26 salah ditandai (FP) |
-| Promosi | 20 terlewat (FN) | 83 ditemukan (TP) |
+| Bukan promosi | 18.771 benar (TN) | 27 salah ditandai (FP) |
+| Promosi | 12 terlewat (FN) | 91 ditemukan (TP) |
 
-**F1 = 2 × TP / (2 × TP + FP + FN) = 166 / 212 = 78,30%.** Precision 76,15% berarti 83 dari 109 komentar yang ditandai cocok dengan label promosi. Recall 80,58% berarti 83 dari 103 promosi ditemukan.
+**F1 = 2 × TP / (2 × TP + FP + FN) = 182 / 221 = 82,35%.** Precision 77,12% berarti 91 dari 118 komentar yang ditandai cocok dengan label promosi. Recall 88,35% berarti 91 dari 103 promosi ditemukan.
 
 ### Mengapa accuracy mencapai 99%?
 
 Kelas sangat timpang. Hanya 103 dari 18.901 komentar validasi berlabel promosi, sekitar 0,54%. Accuracy menjawab berapa banyak komentar **dari kedua kelas** yang diprediksi dengan benar.
 
-- Model benar pada 18.772 komentar biasa dan 83 promosi. Accuracy = 18.855 / 18.901 = **99,76%**.
+- Model benar pada 18.771 komentar biasa dan 91 promosi. Accuracy = 18.862 / 18.901 = **99,79%**.
 - Jika semua ditebak biasa, accuracy sudah 18.798 / 18.901 = **99,46%**. Semua promosi terlewat, jadi recall promosi dan F1 sama-sama 0%.
-- Selisihnya 0,30 poin persentase, dihitung sebelum pembulatan. Karena itu, gunakan F1 gabungan sebagai hasil utama dan periksa jenis kesalahannya di sel 12.
+- Selisihnya 0,34 poin persentase, dihitung sebelum pembulatan. Karena itu, gunakan F1 gabungan sebagai hasil utama dan periksa jenis kesalahannya di sel 12.
 
 | Fitur huruf hias | Promosi ditemukan | Terlewat | Salah ditandai | Recall |
 |---|---:|---:|---:|---:|
-| Nilai di atas nol | 56 dari 57 | 1 | 8 | 98,25% |
-| Nilai nol | 27 dari 46 | 19 | 18 | 58,70% |
+| Nilai di atas nol | 57 dari 57 | 0 | 8 | 100,00% |
+| Nilai nol | 34 dari 46 | 12 | 19 | 73,91% |
 
-Pada versi sebelumnya, model menemukan 76 promosi dan salah menandai 31 komentar. Kini tujuh promosi tambahan ditemukan, semuanya dari kelompok tanpa hiasan yang terdeteksi. Dari 31 kesalahan lama pada komentar biasa, 13 diperbaiki dan muncul 8 kesalahan baru. Hasilnya 31 − 13 + 8 = 26 salah deteksi.
+### Analisis 14 komentar yang terlewat
 
-### Apa yang terjadi pada 22 komentar lama?
+Dari 22 kasus yang dulu lolos, versi sebelumnya sudah menangkap 8. Kami memeriksa **14 sisanya** dari 12 video. Semuanya berlabel promosi menurut AI dan memiliki nilai *Huruf hias* nol. Pada versi sebelumnya, *Nama khas* aktif hanya pada 3 kasus, *Kata kunci* pada 2 dan *Pola promosi singkat* pada 0. Satu komentar bisa memicu lebih dari satu fitur.
 
-Kelompok 22 kasus berasal dari 15 video. Pada versi sebelumnya, hanya 7 komentar yang memuat kata kunci yang dikenali, hanya 10 yang memicu *Nama khas* dan 5 yang memicu *Nama dan tawaran*. Kategori ini bisa tumpang tindih. Ada nama dengan angka yang dipisah, janji kemenangan tanpa ajakan langsung, serta penawaran tautan lewat pesan pribadi tanpa URL. Dua kasus juga memakai aksara mirip huruf Latin yang luput dari hitungan huruf hias.
+| Masalah | Nomor pada audit awal | Apa yang kita pelajari |
+|---|---|---|
+| Ejaan atau ajakan tersamar | 1, 8, 10, 13, 20 | Ada angka yang dipisah spasi, huruf yang diulang dan ajakan bergabung tanpa kata transaksi. |
+| Pujian bercampur peringatan atau cerita | 2, 3, 4, 5, 6 | Kata *habis* bisa menyatakan kerugian atau berarti *setelah*. Cerita seseorang yang menang belum tentu ajakan. |
+| Petunjuk sangat sedikit | 11, 12, 19, 22 | Ada perbandingan taruhan, nominal, kode rujukan atau tawaran mengirim tautan lewat pesan pribadi. Tujuannya sulit dipastikan tanpa konteks lain. |
 
-**Fitur aktif belum tentu berarti prediksi promosi.** Pada kasus 6, model sebelumnya menghasilkan skor 0,448. Pada kasus 7, nama dan dorongan melakukan transaksi ikut menaikkan skor menjadi 0,744. Hanya kasus 7 yang mencapai ambang 0,5. Kami mempertahankan ambang tersebut.
+**Perubahan di sel 04.** Angka yang dieja terpisah digabung sebelum normalisasi. Klaim seperti *menaaang* diperiksa juga sebagai *menang*. Model mendapat petunjuk terpisah untuk keluhan dan cerita tentang orang lain, meski tidak ada nama situs. Contohnya, kata *main* dalam cerita tentang teman tidak langsung dihitung sebagai ajakan. Semua petunjuk masuk ke Logistic Regression yang sama dengan ambang 0,5.
 
-**Sekarang 8 dari 22 kasus lama terdeteksi**. Fitur *Pola promosi singkat* aktif pada delapan kasus tersebut. Di seluruh validasi fitur ini aktif pada 27 komentar berlabel promosi dan 18 komentar berlabel biasa. Logistic Regression tetap menentukan prediksi dari seluruh fitur. Kasus 7 tetap terdeteksi. Tujuh tambahan adalah nomor 9, 14, 15, 16, 17, 18 dan 21. Pada kasus 21, misalnya, nama dipecah menjadi huruf dan angka terpisah dan penulis mengaku mendapat jackpot. Skornya berubah dari 0,215 menjadi 0,980. Sebaliknya, kasus 22 menawarkan tautan lewat pesan pribadi tanpa menulis URL. Skornya masih 0,006.
+**Lima dari 14 kasus terdeteksi**, yaitu nomor 1, 8, 10, 13 dan 20. Sebagai contoh, skor nomor 10 naik dari 0,050 ke 0,814 setelah perubahan. Nomor 22 hanya menawarkan pengiriman tautan lewat pesan pribadi. Skornya masih 0,005. Delapan kasus yang sudah dikenali tetap ditemukan sehingga totalnya **13 dari 22**. Nomor 13 perlu dicek manusia. Undangan ke komunitas gim belum cukup untuk membuktikan promosi judi.
 
-Kelompok 22 kasus dipilih karena pernah terlewat. Untuk mengukur perubahan recall, lihat **seluruh 46 promosi** dengan nilai huruf hias nol. Semua 20 yang sebelumnya terdeteksi tetap ditemukan, ditambah tujuh lainnya. Recall kelompok ini naik dari 43,48% ke **58,70%**. Jumlah salah deteksi dalam kelompok yang sama turun dari 23 ke 18.
+**Mengapa ada 12 yang terlewat kalau sisa kasus lama hanya 9?** Sembilan berasal dari kelompok yang dibahas di sini, tiga lainnya dari luar kelompok itu. Semua 12 memiliki nilai *Huruf hias* nol. Jangan menghitung recall dari 14 kesalahan pilihan ini.
 
-**Bagaimana jika hanya menghitung tulisan biasa?** Dua dari tujuh temuan baru memakai aksara Cherokee yang mirip huruf Latin. Kami memeriksa ulang kelompok tanpa hiasan dengan syarat tambahan bahwa setiap huruf dan digit desimal harus berupa karakter ASCII (A–Z, a–z, 0–9). Emoji dan tanda baca boleh ada. Pada 44 promosi yang memenuhi syarat, jumlah yang terdeteksi naik dari 20 ke 25. Jadi ada lima temuan tambahan bahkan dengan definisi yang lebih ketat.
+- Dari seluruh **46 promosi dengan nilai huruf hias nol**, model menemukan 34, sebelumnya 27. Delapan temuan baru dan satu temuan lama yang sekarang terlewat membuat recall naik dari 58,70% ke **73,91%**. Salah deteksi di kelompok ini naik dari 18 ke 19.
+- Untuk tulisan biasa dengan definisi lebih ketat, kami hitung komentar yang semua huruf dan digit desimalnya berupa ASCII (A–Z, a–z, 0–9). Emoji dan tanda baca boleh ada. Jumlah temuan naik dari 25 ke 32 dari 44 promosi. Jumlah salah deteksi naik dari 13 ke 18.
+- Pada seluruh validasi, fitur *Pola promosi singkat* aktif pada 32 promosi dan 8 komentar biasa. Setiap komentar tetap diputuskan oleh model. Kami mempertahankan label, termasuk yang meragukan.
 
 <details>
 <summary>Periksa hitungan 44 promosi bertulisan biasa di notebook</summary>
@@ -176,36 +184,28 @@ print(promosi_polos.Prediksi.sum(), "dari", len(promosi_polos))
 </details>
 
 <details>
-<summary>Lihat ringkasan per komentar dan skor validasinya</summary>
+<summary>Lihat ringkasan per komentar dan skor sebelum serta sesudah perbaikan</summary>
 
-Kasus diurutkan per fold. Isi komentar diringkas tanpa menyertakan nama, akun atau tautan. Kolom skor menunjukkan prediksi *out-of-fold* untuk komentar yang sama pada versi sebelum perubahan (commit `ba5b222`) dan versi sekarang. Skor minimal 0,5 menghasilkan prediksi promosi. Tanda † menandai delapan kasus yang paling perlu diperiksa manusia karena maksudnya ambigu.
+Nomor mengacu pada audit awal 22 kasus. Ringkasan tidak menyertakan nama, akun atau tautan. Kolom terakhir adalah skor validasi dari model yang tidak dilatih pada video asal komentar. Cetak tebal menandai skor minimal 0,5. Tanda † menunjukkan contoh dengan maksud yang paling meragukan dan perlu diperiksa manusia.
 
-| No. | Fold | Isi ringkas | Hal yang menyulitkan | Sebelumnya | Skor kini |
+| No. | Fold | Isi ringkas | Mengapa sulit dikenali | Sebelum | Sekarang |
 |---:|---:|---|---|---:|---:|
-| 1 | 1 | Menawarkan server dengan klaim pencairan cepat. | Ejaan manfaat disamarkan dengan angka dan huruf berulang. | 0,190 | 0,052 |
-| 2† | 1 | Mengaku kembali percaya setelah mengenal suatu nama. | Kata *hancur* memicu peringatan. Tidak jelas layanan apa yang dipuji. | 0,003 | 0,005 |
-| 3† | 1 | Mengaku senang setelah mengunjungi nama dalam tagar. | Kata *habis* bisa berarti sesudah, tetapi juga dianggap tanda kerugian. | 0,191 | 0,222 |
-| 4† | 1 | Bercerita tentang setoran, taruhan dan hasil mingguan. | Ada kata *kalah* sekaligus klaim mendapat uang. Bisa jadi cerita pengalaman. | 0,001 | 0,003 |
-| 5† | 1 | Bercerita tentang teman yang membeli kendaraan dari uang kemenangan. | Frasa *tidak semua bangkrut* mengandung kata peringatan sekaligus klaim sukses. | 0,150 | 0,216 |
-| 6 | 2 | Memuji nama berangka dan ingin terus bermain. | Angka muncul di tengah serta akhir nama. Pola akhiran saja kurang memadai. | 0,448 | 0,161 |
-| 7 | 2 | Menyarankan deposit lagi agar bisa membeli barang. | Ada istilah transaksi dan nama berangka. Kata *lagi* saja kurang jelas sebagai ajakan. | **0,744** | **0,834** |
-| 8 | 2 | Mengajak mengunjungi layanan dan mengambil promo. | Kapitalisasi nama bercampur. Ajakan tidak disertai bukti transaksi lain. | 0,031 | 0,026 |
-| 9 | 2 | Menekankan kepastian di layanan berakhiran angka. | Nama terbaca tetapi kata *pasti* tidak masuk fitur ajakan. | 0,158 | **0,521** |
-| 10 | 2 | Menjanjikan kemenangan dengan nama yang terpisah spasi. | Ada angka pengganti huruf di dalam nama dan digit akhiran dipisah. | 0,085 | 0,050 |
-| 11† | 2 | Menganjurkan satu jenis taruhan dibanding yang lain. | Tidak menyebut layanan. Bisa berupa pendapat atau ajakan. | 0,011 | 0,010 |
-| 12† | 3 | Menyebut nominal kecil dan nama layanan. | Tidak ada ajakan yang jelas. Menyebut nama saja belum cukup. | 0,181 | 0,073 |
-| 13† | 3 | Mengundang orang bergabung ke komunitas gim. | Tidak ada transaksi atau taruhan yang jelas. Bisa jadi promosi gim biasa. | 0,025 | 0,022 |
-| 14 | 3 | Menyebut nama dengan aksara mirip Latin dan janji untung cepat. | Sebagian karakter Unicode luput dari hitungan huruf hias. | 0,286 | **0,651** |
-| 15 | 3 | Menyebut nama mirip Latin serta modal kecil dan hasil besar. | Bentuk karakter mirip nomor 14. Klaim manfaat lebih jelas daripada namanya. | 0,256 | **0,622** |
-| 16 | 4 | Menyertakan penanda waktu dan pujian untuk sebuah situs. | Bentuk kata pujian berubah. Nama diapit emoji, tanpa ajakan eksplisit. | 0,243 | **0,680** |
-| 17 | 4 | Mengaku menyetor sedikit dan menerima jutaan. | Klaim berupa dua nominal tanpa kata ajakan atau kemenangan yang cocok. | 0,291 | **0,574** |
-| 18† | 4 | Memuji unggahan dengan penanda waktu dan nama. | Pujian terhadap unggahan belum membuktikan promosi judi. | 0,207 | **0,631** |
-| 19 | 5 | Menyarankan permainan dan memberikan kode rujukan. | Banyak singkatan dan angka pengganti huruf. Tidak ada alamat web yang dikenali. | 0,012 | 0,005 |
-| 20 | 5 | Memuji sebuah nama dan mengaku menang. | Angka terpisah spasi dan menempel pada kata lain setelah tanda baca. | 0,041 | 0,025 |
-| 21 | 5 | Mengaku mendapat jackpot setelah mencoba layanan. | Nama terpecah menjadi huruf dan angka terpisah. | 0,215 | **0,980** |
-| 22 | 5 | Menawarkan pengiriman tautan judi lewat pesan pribadi. | Ada tawaran, tetapi tautannya belum tertulis sehingga fitur URL nol. | 0,009 | 0,004 |
+| 1 | 1 | Menawarkan server dengan klaim pencairan cepat. | Penulis mengulang huruf saat menjanjikan hasil. Fitur kata kunci lama tidak aktif. | 0,052 | **0,785** |
+| 2† | 1 | Mengaku kembali percaya setelah mengenal suatu nama. | Ada pujian yang samar dan kata *hancur*. Nama saja belum memastikan jenis layanan. | 0,005 | 0,039 |
+| 3† | 1 | Mengaku senang setelah mengunjungi nama dalam tagar. | Ungkapan *habis mampir* bisa berarti setelah berkunjung. Kata *habis* juga bisa menyatakan kerugian. | 0,222 | 0,042 |
+| 4† | 1 | Bercerita tentang setoran, taruhan dan hasil mingguan. | Ada cerita kalah sekaligus klaim mendapat uang. Bisa berupa pengalaman pribadi. | 0,003 | 0,004 |
+| 5† | 1 | Bercerita tentang teman yang membeli kendaraan dari uang kemenangan. | Klaim sukses disertai kata *bangkrut* yang disangkal dan cerita tentang teman. | 0,216 | 0,095 |
+| 6 | 2 | Memuji nama berangka dan ingin terus bermain. | Nama memadukan huruf dan angka. Kata *ketagihan* dapat dibaca sebagai pujian atau peringatan. | 0,161 | 0,116 |
+| 8 | 2 | Mengajak mengunjungi layanan dan mengambil promo. | Versi lama melewatkan ajakan yang disertai nama dengan campuran huruf besar dan kecil. Tidak ada istilah transaksi. | 0,026 | **0,693** |
+| 10 | 2 | Menjanjikan kemenangan dengan nama yang terpisah spasi. | Nama memakai angka pengganti huruf dan tiga digit yang dipisah spasi. | 0,050 | **0,814** |
+| 11† | 2 | Menganjurkan satu jenis taruhan dibanding yang lain. | Membandingkan dua jenis taruhan tanpa menyebut layanan. Bisa berupa pendapat. | 0,010 | 0,006 |
+| 12† | 3 | Menyebut nominal kecil dan nama layanan. | Ada nama dan nominal kecil. Tidak ada imbauan langsung untuk bermain. | 0,073 | 0,109 |
+| 13† | 3 | Mengundang orang bergabung ke komunitas gim. | Undangan komunitas gim belum membuktikan unsur taruhan. Peninjau perlu memastikan maksudnya. | 0,022 | **0,733** |
+| 19 | 5 | Menyarankan permainan dan memberikan kode rujukan. | Singkatan dan angka menyamarkan kode rujukan. Tidak ada URL atau nama situs yang jelas. | 0,005 | 0,006 |
+| 20 | 5 | Memuji sebuah nama dan mengaku menang. | Nama memakai campuran kapital dan tiga digit terpisah dengan jarak berbeda. Kata kemenangan tetap terlihat. | 0,025 | **0,921** |
+| 22 | 5 | Menawarkan pengiriman tautan judi lewat pesan pribadi. | Ada tawaran lewat pesan pribadi, tetapi tidak ada alamat web dalam teks. | 0,004 | 0,005 |
 
-Semua 22 kasus sudah ada dalam sampel tinjauan pada menu 5. Empat di antaranya berubah dari 0 menjadi 1 saat audit AI terdahulu. Label tidak diubah dalam eksperimen ini. Minta peninjau membaca komentar asli tanpa skor atau ringkasan ini. Teman yang mengerjakan data uji memakai menu 6 secara terpisah.
+Semua kasus ini tersedia untuk tinjauan pengembangan di menu 5. Sebaiknya peninjau membaca teks aslinya tanpa melihat tabel atau skor prediksi. Penilai data uji tetap bekerja terpisah melalui menu 6.
 
 </details>
 
@@ -215,7 +215,7 @@ Semua 22 kasus sudah ada dalam sampel tinjauan pada menu 5. Empat di antaranya b
 - **Kemiripan isi.** Setelah menghapus sapaan @akun, kami membandingkan teks tanpa spasi dan simbol. Untuk kunci minimal 24 karakter, kami membandingkan potongan lima karakter dengan cosine similarity. Komentar pengembangan yang skornya mencapai 0,90 terhadap teks uji atau teks terdahulu yang dipertahankan akan disisihkan.
 - **Akun.** Satu akun hanya dipertahankan di satu video pengembangan. Kami menggunakan nama akun sebagaimana tercatat karena ID kanal penulis tidak tersedia untuk seluruh data awal. Komentar dari akun yang muncul di bagian uji disisihkan dari pengembangan. Setelah penyaringan tidak ada ID komentar, akun yang dikenali, video atau teks bersih yang sama di kedua bagian. Akun berbeda milik orang yang sama masih mungkin lolos.
 - **Kemiripan iklan antarvideo.** Sebanyak 262 video dasar membentuk 249 kelompok berdasarkan jejak nama. Video tambahan tidak ikut menentukan pembagian dasar. Jika video mana pun memiliki jejak yang terdeteksi di bagian validasi, seluruh video itu dikeluarkan dari training pada fold tersebut. Hanya isi komentar yang menjadi masukan model.
-- **Konteks.** Fitur *Pola promosi singkat* mencari nama yang ditonjolkan, nama disertai ajakan atau klaim hasil, atau iming-iming setelah deposit. Kami membatasi fitur ini pada pesan hingga 25 kata setelah dirapikan, tanpa kata kritik yang dikenali. Batas ini adalah pilihan desain. Seluruh komentar tetap diproses.
+- **Konteks.** “Coba main di DORA777” dan “Teman saya main di DORA777” sama-sama mengandung kata *main*. Hanya kalimat pertama yang mengaktifkan fitur *Ajakan langsung*. Petunjuk kritik, peringatan atau cerita juga diperiksa saat menghitung *Pola promosi singkat* untuk pesan hingga 25 kata. Batas ini merupakan pilihan desain. Seluruh komentar tetap diproses.
 - **Overfitting.** Regularisasi L2 membatasi besarnya koefisien. Kosakata TF-IDF dan skala angka dipelajari ulang di setiap bagian latih. Kami memilih C dari tiga nilai berdasarkan rata-rata F1 tiga fold internal. Rumus bobot tetap memakai akar kuadrat rasio kelas yang dihitung dari bagian latih. Ambang tetap 0,5.
 
 ### Mengapa jumlah data di confusion matrix berbeda dari training?
@@ -232,23 +232,35 @@ Teks uji dipakai untuk memeriksa irisan. Kami tidak memakai jawaban uji untuk tr
 
 ### Apakah hasilnya lebih stabil?
 
-F1 dan recall naik pada pembagian utama dan tiga pembagian tambahan. **Stabilitas antarfold belum membaik secara konsisten.** Pada pembagian utama, simpangan baku F1 berubah dari 15,60 menjadi 16,58 poin. Fold 1 memiliki 11 promosi. Empat ditemukan dan dua komentar lain salah ditandai. Fold 3 memiliki 44 promosi yang terkonsentrasi dalam satu kelompok video. Sebanyak 42 ditemukan. Lihat sel 10 untuk grafik tiap fold.
+Pada pembagian utama, simpangan baku F1 antarfold turun dari **16,58 ke 12,91 poin persentase**. Artinya, hasil kelima fold lebih berdekatan. F1 gabungan naik dari 78,30% ke **82,35%** dan recall naik dari 80,58% ke **88,35%**. Precision naik dari 76,15% ke 77,12%. Model menemukan delapan promosi lebih banyak secara keseluruhan, sementara jumlah komentar biasa yang ikut ditandai bertambah satu.
+
+| Fold | Promosi | Ditemukan | Salah ditandai | Terlewat | F1 dulu | F1 kini |
+|---|---:|---:|---:|---:|---:|---:|
+| 1 | 11 | 6 | 2 | 5 | 47,06% | 63,16% |
+| 2 | 12 | 10 | 2 | 2 | 60,87% | 83,33% |
+| 3 | 44 | 43 | 5 | 1 | 92,31% | 93,48% |
+| 4 | 20 | 18 | 3 | 2 | 85,00% | 87,80% |
+| 5 | 16 | 14 | 15 | 2 | 63,41% | 62,22% |
+
+**Dua fold masih di bawah 80%.** Fold 1 melewatkan 5 dari 11 promosi. Fold 5 menemukan 14 dari 16 promosi, tetapi juga menandai 15 komentar lain. Sebelas dari 15 komentar itu memicu fitur *Cerita tentang orang lain*. Pada kelompok cerita, salah deteksi di seluruh validasi naik dari 7 menjadi 11. Sebutan seperti *teman* belum cukup untuk membedakan cerita biasa dari promosi terselubung.
+
+Kami juga menghitung ulang jumlah kesalahan di luar 12 video asal 14 kasus tadi. Dari 43 promosi dalam 16.473 komentar, jumlah temuan naik dari 38 ke 40. Salah deteksi turun dari 16 ke 15. Ini hanya rincian prediksi validasi yang sama. Video-video tersebut juga termasuk data pengembangan.
 
 <details>
-<summary>Rincian pembanding untuk memeriksa hasil</summary>
+<summary>Pemeriksaan tambahan dengan pembagian video lain</summary>
 
-Kami menjalankan Logistic Regression pada data yang sama dengan versi sebelumnya (`ba5b222`). Urutan ID validasi dan daftar ID sampel latih cocok pada setiap fold luar. Definisi huruf hias, pembagian utama, label, aturan sampling dan threshold 0,5 tetap. Perubahan mencakup pembacaan bentuk nama, satu fitur konteks dan penyederhanaan bobot kelas. Dampak masing-masing perubahan belum diukur secara terpisah.
+Kami membandingkan versi sebelumnya (`a570c1d`) dan versi sekarang. Pada setiap pembagian, urutan ID validasi dan daftar ID sampel latih sama untuk kedua versi. Label, definisi huruf hias, pembobotan kelas, pilihan C dan ambang 0,5 tetap. C dipilih ulang di dalam data latih setiap fold. Kami mengubah fitur secara bersamaan sehingga pengaruh masing-masing perubahan belum bisa dipisahkan.
 
-| Pembagian luar | F1 dulu → kini | Recall dulu → kini | Promosi dengan huruf hias nol ditemukan, dari 46 | Simpangan baku F1 (poin) |
+| Pembagian luar | F1 dulu → kini | Recall dulu → kini | Promosi dengan nilai huruf hias nol yang ditemukan, dari 46 | Simpangan baku F1 (poin) |
 |---|---:|---:|---:|---:|
-| Utama, seed 42–51 | 72,38% → 78,30% | 73,79% → 80,58% | 20 → 27 | 15,60 → 16,58 |
-| Seed 142–151 | 73,33% → 77,21% | 74,76% → 80,58% | 21 → 27 | 14,75 → 15,79 |
-| Seed 242–251 | 74,64% → 75,89% | 75,73% → 82,52% | 22 → 29 | 14,52 → 14,54 |
-| GroupKFold, seed 2026 | 72,20% → 72,97% | 71,84% → 78,64% | 19 → 26 | 22,52 → 21,68 |
+| Utama, seed 42–51 | 78,30% → 82,35% | 80,58% → 88,35% | 27 → 34 | 16,58 → 12,91 |
+| Seed 142–151 | 77,21% → 80,18% | 80,58% → 86,41% | 27 → 33 | 15,79 → 11,52 |
+| Seed 242–251 | 75,89% → 81,65% | 82,52% → 86,41% | 29 → 32 | 14,54 → 14,07 |
+| GroupKFold, seed 2026 | 72,97% → 81,65% | 78,64% → 86,41% | 26 → 32 | 21,68 → 14,79 |
 
-Pada tiga baris pertama kami memilih pembagian luar dari sepuluh seed StratifiedGroupKFold berdasarkan keseimbangan jumlah kedua kelas. Baris terakhir memakai GroupKFold dengan lima fold dan pengacakan aktif. Pembagian internal tetap mengikuti sel 08. Semua pemeriksaan menggunakan ulang data pengembangan yang sama. Hasil pembagian utama tetap menjadi satu-satunya angka untuk presentasi.
+F1 gabungan dan recall melewati 80% pada keempat pembagian, dan simpangan baku F1 turun pada keempatnya. Beberapa fold tetap berada di bawah 80%.
 
-Sebelum menetapkan rancangan ini, kami mencoba memperlihatkan tulisan asli dan versi tanpa hiasan dalam training. Pada percobaan itu, lebih banyak promosi dengan huruf hias terlewat dan recall keseluruhan turun. Pipeline yang dipakai sekarang tetap memakai satu baris per komentar.
+Pada tiga baris pertama kami memakai StratifiedGroupKFold. Dari sepuluh seed per baris, pembagian dipilih berdasarkan keseimbangan jumlah dua kelas, sebelum melihat prediksi. Baris terakhir memakai GroupKFold dengan lima fold dan pengacakan aktif. Pembagian internal tetap mengikuti sel 08. Semua pemeriksaan menggunakan data pengembangan yang sama. Untuk presentasi, pakai satu F1 gabungan dari pembagian utama yang sudah ditetapkan sejak awal.
 
 </details>
 
@@ -463,7 +475,7 @@ Buka bagian yang ingin dipelajari. Nomor baris notebook dihitung mulai dari 1 di
 </details>
 
 <details>
-<summary>Sel 04 · Baca gaya tulisan dan konteks dalam 19 fitur</summary>
+<summary>Sel 04 · Baca gaya tulisan dan konteks dalam 20 fitur</summary>
 
 | Baris | Yang dilakukan kode |
 |---|---|
@@ -473,37 +485,40 @@ Buka bagian yang ingin dipelajari. Nomor baris notebook dihitung mulai dari 1 di
 | 16–20 | Cari ungkapan peringatan dan dampak negatif. |
 | 21–22 | Cari ungkapan yang membahas nama dan token campuran berisi setidaknya tiga huruf dan satu angka dengan panjang minimal lima karakter. |
 | 24–25 | Kenali alamat web dan rentang simbol yang diperlakukan sebagai emoji. |
-| 27–30 | Ambil potongan huruf, angka atau tanda dolar. Terapkan penggantian hanya untuk pencarian istilah. |
+| 27–30 | Ambil potongan huruf, angka atau tanda dolar. Di fungsi ini penggantian dipakai untuk mencari istilah. |
 | 32–33 | Pertahankan kata yang terdapat dalam daftar, termasuk pengulangan. |
 | 35 | Tentukan rentang kode Unicode yang dianggap hiasan. |
 | 37–40 | Hitung simbol hias. Kembalikan 0 jika jumlahnya mencapai 80% dari banyak huruf. Ini perkiraan gaya tulisan. |
 | 41–42 | Cari deretan hias dan digit setelah merapatkan spasi. Ambil panjang maksimum atau 0 bila kosong. |
 | 44–45 | Siapkan pola untuk dorongan bermain dan istilah transaksi atau hadiah. |
-| 47–51 | Cari bentuk nama dengan akhiran tertentu, angka yang menempel atau angka sisipan. |
-| 52–55 | Kenali kritik, misalnya permintaan menghapus iklan. |
-| 56–59 | Kenali klaim hasil seperti kemenangan atau pencairan. |
-| 61–65 | Samakan bentuk Unicode. Buang tanda gabung dan satukan deretan huruf atau angka yang sengaja dieja terpisah. |
-| 66–67 | Rapatkan digit terpisah. Sambung dua atau tiga angka dengan awalan kapital yang panjangnya minimal empat huruf. |
-| 68–70 | Cari kritik dan larangan. Abaikan tiga ungkapan dorongan saat memeriksa kata jangan. |
-| 72–75 | Periksa bentuk kapital dengan akhiran tertentu, campuran karakter dan kata yang diapit simbol yang sama. |
-| 76–78 | Tentukan dugaan nama, penulisan yang menonjol dan batas panjang 25 kata setelah perapian. |
-| 80–84 | Kenali kata dorongan, transaksi, klaim hasil dan janji. |
-| 85–88 | Periksa tawaran, nama yang disertai dorongan atau klaim manfaat, serta iming-iming setelah deposit. Hitung indikator promosi singkat. |
-| 89–94 | Kembalikan empat petunjuk bernilai 0 atau 1. |
-| 96–102 | Tetapkan urutan 19 fitur angka. |
-| 104–107 | Buang sapaan akun, lalu siapkan teks asli dan versi huruf kecil untuk pemeriksaan pola. |
-| 108–110 | Ukur panjang teks dan hitung kapital serta digit. |
-| 111–115 | Kenali huruf hias, jejak merek dan token campuran. Rapatkan spasi sebelum angka yang ditulis terpisah untuk pembacaan token campuran. |
-| 116–118 | Periksa apakah kata ajakan, peringatan atau pembahasan nama muncul dalam komentar. |
-| 119–122 | Masukkan panjang hias. Hitung juga nama berangka dan kata kunci. |
-| 123–127 | Hitung dua rasio, banyaknya emoji, panjang teks dan keberadaan URL. |
-| 128 | Gunakan kemunculan bersama merek dan ajakan. Simpan juga indikator ajakan serta peringatan. |
-| 129–131 | Periksa interaksi nama campuran dengan ajakan, nama dengan peringatan dan penyebutan nama tanpa kata ajakan. |
-| 132–133 | Cek apakah ada dorongan dan istilah transaksi tanpa kata peringatan yang dikenali. Tambahkan empat fitur konteks. |
-| 135–136 | Jalankan fungsi per komentar dan susun hasil menjadi matriks. |
-| 138–143 | Siapkan contoh buatan. Bandingkan penyebutan, promosi, larangan dan dorongan untuk deposit. |
-| 144 | Bentuk tabel dengan satu kolom untuk setiap fitur. |
-| 145–147 | Sisipkan dua bentuk teks dan balik baris dengan kolom supaya mudah dibandingkan. |
+| 47–51 | Kenali nama berakhiran angka, angka sisipan dan pola akhiran yang juga diperiksa saat memisahkan kampanye. |
+| 52–56 | Kenali kritik dan keluhan seperti permintaan memblokir situs atau kemenangan yang tidak dibayar. |
+| 57–60 | Kenali klaim hasil seperti kemenangan atau pencairan. |
+| 62–65 | Cari tiga digit yang ditulis terpisah setelah sebuah kata. Terapkan penggantian karakter pada awal nama, lalu gabungkan ketiga digit. |
+| 66–70 | Samakan bentuk Unicode, hilangkan tanda gabung dan satukan bagian nama yang sengaja dieja terpisah. |
+| 72–78 | Rapikan nama untuk membaca konteks. Bedakan kata peringatan dari ungkapan seperti jangan ragu. Cari rujukan ke teman atau keluarga. |
+| 80–83 | Periksa campuran aksara, kapitalisasi serta simbol kembar. Huruf Latin beraksen saja tidak memicu indikator campuran. |
+| 84–86 | Tentukan dugaan nama dan penulisan yang menonjol. Hitung batas panjang 25 kata setelah perapian. |
+| 88–91 | Buat versi dengan huruf berulang diringkas. Cari dorongan seperti gabung atau mampir pada teks yang sudah dirapikan. |
+| 92–95 | Periksa transaksi, klaim hasil dengan dua bentuk ejaan, jaminan dan tawaran umum. |
+| 96–97 | Cari nama yang disertai dorongan atau klaim manfaat, serta iming-iming setelah deposit. |
+| 98–100 | Periksa apakah ada kritik, peringatan atau cerita tentang orang lain. Jika ada, penanda `langsung` dan fitur promosi singkat bernilai nol. |
+| 101–107 | Kembalikan penanda `langsung` dan lima indikator. Catat keluhan dan cerita tentang orang lain secara terpisah, sekalipun nama khas tidak muncul. |
+| 109–115 | Tetapkan urutan 20 fitur angka. |
+| 117–120 | Buang sapaan akun, lalu siapkan teks asli dan versi huruf kecil untuk pemeriksaan pola. |
+| 121–123 | Ukur panjang teks dan hitung kapital serta digit. |
+| 124–128 | Kenali huruf hias, jejak merek dan token campuran. Rapatkan spasi sebelum angka yang ditulis terpisah untuk pembacaan token campuran. |
+| 129–131 | Periksa apakah kata ajakan, peringatan atau pembahasan nama muncul dalam komentar. |
+| 132–133 | Baca lima fitur konteks. Tandai ajakan langsung jika kata ajakan muncul tanpa petunjuk kritik, peringatan atau cerita yang dikenali. |
+| 134–137 | Masukkan panjang hias. Hitung juga nama berangka dan kata kunci. |
+| 138–142 | Hitung dua rasio, banyaknya emoji, panjang teks dan keberadaan URL. |
+| 143 | Catat merek bersama ajakan langsung, ajakan langsung itu sendiri dan peringatan. |
+| 144–146 | Periksa interaksi nama campuran dengan ajakan, nama dengan peringatan dan penyebutan nama tanpa kata ajakan. |
+| 147–148 | Cek apakah ada dorongan dan istilah transaksi tanpa kata peringatan yang dikenali. Tambahkan lima fitur konteks. |
+| 150–151 | Jalankan fungsi per komentar dan susun hasil menjadi matriks. |
+| 153–159 | Siapkan contoh buatan. Bandingkan penyebutan, promosi, larangan dan dorongan untuk deposit. |
+| 160 | Bentuk tabel dengan satu kolom untuk setiap fitur. |
+| 161–163 | Sisipkan dua bentuk teks dan balik baris dengan kolom supaya mudah dibandingkan. |
 
 </details>
 
@@ -541,7 +556,7 @@ Buka bagian yang ingin dipelajari. Nomor baris notebook dihitung mulai dari 1 di
 |---|---|
 | 1–2 | Gunakan pembersih yang sama pada kedua TF-IDF. min_df=2 menyaring istilah yang hanya muncul pada satu komentar latih. sublinear_tf mengurangi pengaruh pengulangan. |
 | 3–5 | Satukan potongan 2–5 karakter dalam batas kata dan 1–2 kata berurutan. |
-| 6–7 | Hitung 19 fitur dari teks yang bentuk hurufnya masih tersedia. Standardisasi tiap kolom memakai statistik data latih. |
+| 6–7 | Hitung 20 fitur dari teks yang bentuk hurufnya masih tersedia. Standardisasi tiap kolom memakai statistik data latih. |
 | 8–9 | Buat satu Logistic Regression dan batasi pencarian koefisien hingga 2.000 iterasi. |
 | 11–14 | Simpan semua promosi dan contoh prioritas, lalu ambil kumpulan komentar lainnya. |
 | 15–17 | Komentar yang pasti masuk sampel hanya mewakili dirinya sendiri. Mulai daftar dari kelompok ini. |
@@ -662,7 +677,7 @@ Buka bagian yang ingin dipelajari. Nomor baris notebook dihitung mulai dari 1 di
 | Baris | Yang dilakukan kode |
 |---|---|
 | 1–4 | Ambil pemroses dan regresi terlatih, ubah teks ke matriks, lalu baca koefisien kelas promosi. |
-| 5–6 | Hitung batas kelompok karakter, kata dan 19 kolom terakhir. |
+| 5–6 | Hitung batas kelompok karakter, kata dan 20 kolom terakhir. |
 | 7–10 | Kalikan setiap kelompok TF-IDF dengan bobotnya. Operator @ menjumlahkan hasil kali per baris. |
 | 11 | Kalikan setiap fitur angka yang sudah distandardisasi dengan koefisiennya. |
 | 12–14 | Tambahkan intercept ke jumlah kontribusi. Periksa bahwa nilai z cocok dengan decision_function milik model. |
