@@ -1,10 +1,27 @@
 # Deteksi promosi judi online di komentar YouTube
 
-Buka **[pipeline.ipynb](pipeline.ipynb)** untuk presentasi. Sel 03 menjelaskan jumlah data, sel 04 memperlihatkan ciri komentar, sel 08–10 menunjukkan [cara memisahkan training dan validasi](#bagaimana-kami-memisahkan-data-uji), sel 11 menampilkan confusion matrix dan sel 19 merangkum hasil. Baca [panduan per baris](#panduan-per-baris) saat belajar.
+Buka **[pipeline.ipynb](pipeline.ipynb)** untuk presentasi. Metode dikunci pada commit `e695e0f`, dengan tag Git lokal `metode-v1`. Gunakan [panduan per baris](#panduan-per-baris) untuk belajar kodenya.
 
-> **Hasil utama · F1 gabungan 88,04% pada 18.901 komentar validasi berlabel AI.**
+> **F1 gabungan 88,04% pada 18.901 komentar validasi berlabel AI.**
 >
-> **Logistic Regression** menemukan 92 dari 103 promosi (recall 89,32%). Sebanyak 14 komentar biasa ikut ditandai (precision 86,79%). Dari 46 promosi tanpa huruf hias yang terdeteksi, model menemukan 37 (recall 80,43%). Lihat [analisis fold 1 dan 5](#mengapa-f1-fold-1-dan-5-sebelumnya-hanya-sekitar-60), [kestabilan kelima fold](#apakah-hasilnya-lebih-stabil) dan [alasan accuracy mencapai 99%](#mengapa-accuracy-mencapai-99). Uji akhir menunggu labelling manusia atas 2.152 komentar.
+> Logistic Regression menemukan 92 dari 103 promosi (recall 89,32%). Dari 106 komentar yang ditandai, 92 cocok dengan label promosi (precision 86,79%). Uji akhir menunggu labelling manusia atas 2.152 komentar.
+
+## Urutan singkat untuk menjelaskan hasil
+
+| Buka | Yang ditunjukkan | Kalimat untuk presentasi |
+|---|---|---|
+| Sel 11 | [Confusion matrix](#cara-membaca-hasil) | “Dari 103 promosi menurut AI, model menemukan 92. Ada 11 yang lolos dan 14 komentar biasa yang ikut ditandai.” |
+| Sel 10 | [F1 fold 1 dan 5](#mengapa-f1-fold-1-dan-5-masih-di-bawah-80) | “Delapan dari 11 promosi yang lolos berasal dari dua fold ini. Jumlah promosi di setiap fold juga berbeda.” |
+| Sel 12 | [Analisis 11 komentar](#analisis-11-komentar-yang-lolos) | “Di nomor 3, penulis bilang tidak semua pemain bangkrut. Nomor 11 menawarkan tautan tanpa menuliskannya. Dua contoh ini menunjukkan mengapa konteks penting.” |
+| Sel 19 | [Alasan mengunci metode](#mengapa-metode-dikunci) | “Kami berhenti menyetel fitur karena sudah membaca kasus yang lolos. Berikutnya kami menguji metode yang sama dengan label manusia.” |
+
+## Mengapa metode dikunci?
+
+Kami sudah memeriksa kesalahan validasi saat merancang fitur. Jika kami terus menambah aturan untuk kasus yang sama, skor validasi bisa naik tanpa ada bukti bahwa model lebih akurat pada video baru. Risiko ini disebut *overfitting terhadap data validasi*. Memisahkan video dan memilih C di dalam data latih membantu mencegah kebocoran saat training. Keduanya tidak menghapus pengaruh keputusan yang kita buat setelah membaca hasil validasi.
+
+**Keputusan untuk uji akhir.** Pertahankan Logistic Regression, TF-IDF, 19 fitur numerik, penyaringan data, pembagian berdasarkan kelompok video, sampling, bobot kelas, cara memilih C dan ambang 0,5 dari versi `e695e0f`. Nilai C tetap dipilih di bagian latih sesuai sel 08. Metode yang sama dipakai di semua fold. Jangan menambah aturan khusus untuk 11 komentar ini atau mengubah label agar F1 naik.
+
+Tag Git menandai versi kode. CSV berada di komputer lokal. Untuk mengulang validasi ini, pertahankan data sumber dan label pengembangan yang sama. Lembar menu 5 yang sudah lengkap otomatis mengganti sebagian label saat notebook dijalankan ulang. Simpan perubahan tersebut untuk eksperimen terpisah. [Menu 6](#labelling-uji-oleh-temanmu) tetap digunakan untuk uji akhir.
 
 ## Dari mana datanya?
 
@@ -147,17 +164,79 @@ Kelas sangat timpang. Hanya 103 dari 18.901 komentar validasi berlabel promosi, 
 | Nilai di atas nol | 55 dari 57 | 2 | 3 | 96,49% |
 | Nilai nol | 37 dari 46 | 9 | 11 | 80,43% |
 
-### Mengapa F1 fold 1 dan 5 sebelumnya hanya sekitar 60%?
+### Mengapa F1 fold 1 dan 5 masih di bawah 80%?
 
-**Fold 1 sulit karena banyak promosi terlewat.** Hanya satu dari 11 promosi memicu fitur huruf hias. Pada versi sebelumnya model menemukan 6, melewatkan 5 dan salah menandai 2 komentar. Recall hanya 6/11 = 54,55%. Dua kesalahan berasal dari cara membaca bahasa sehari-hari. Kata *temani* ikut terbaca sebagai *teman* dan *habis mampir* dianggap peringatan. Tiga kasus lain mencampur pujian dengan kata bernada negatif, cerita pribadi atau pernyataan yang menyangkal kerugian.
+Dari 11 komentar berlabel promosi yang lolos, **8 berasal dari dua fold ini**. F1 menggabungkan *precision* dan *recall*. Di fold 1, precision tepat 80% tetapi recall lebih rendah. Di fold 5, keduanya di bawah 80%. Precision menjawab “Dari yang ditandai, berapa yang benar?” Recall menjawab “Dari semua promosi, berapa yang ditemukan?”
 
-**Fold 5 sulit karena banyak komentar biasa ikut ditandai.** Model menemukan 14 dari 16 promosi tetapi juga menandai 15 komentar biasa. Precision hanya 14/29 = 48,28%. Sebelas dari 15 kesalahan itu memicu fitur lama *Cerita tentang orang lain*, misalnya saat penulis membahas teman yang susah berhenti bermain.
+| Fold | Ditemukan (TP) | Salah ditandai (FP) | Terlewat (FN) | Precision | Recall | F1 |
+|---|---:|---:|---:|---:|---:|---:|
+| 1 | 8 | 2 | 3 | 8/10 = 80,00% | 8/11 = 72,73% | **76,19%** |
+| 5 | 11 | 3 | 5 | 11/14 = 78,57% | 11/16 = 68,75% | **73,33%** |
+
+**Fold 1 · Pujian bercampur dengan kata negatif.** Ketiga promosi yang lolos memicu fitur *Peringatan*. Contohnya, “nggak semua orang bangkrut” dilanjutkan dengan cerita tentang kemenangan. Pola kata mengenali *bangkrut*, tetapi tidak menangkap arti *nggak semua* dalam fitur itu. Dua komentar lain salah ditandai, termasuk pembahasan seri ponsel yang namanya mengandung angka.
+
+**Fold 5 · Cerita dan tawaran tersamar.** Kelima komentar yang lolos tidak memicu fitur *Nama khas*. Dua testimoni bercerita tentang teman, satu nama dipecah dengan spasi, satu komentar memakai kode dan singkatan, dan satu menawarkan tautan lewat pesan pribadi. Dibandingkan versi sebelumnya, salah deteksi turun dari 15 menjadi 3, tetapi jumlah promosi yang ditemukan juga turun dari 14 menjadi 11.
+
+**Cara menghitungnya.** Gunakan F1 = 2 × TP / (2 × TP + FP + FN). Fold 1 menghasilkan 16 / (16 + 2 + 3) = **76,19%**. Fold 5 menghasilkan 22 / (22 + 3 + 5) = **73,33%**. Komentar biasa yang dikenali dengan benar (TN) tidak masuk rumus ini.
+
+**Mengapa F1 gabungan bisa lebih tinggi?** Sel 11 menghitung F1 dari total lima fold, yaitu 2 × 92 / (2 × 92 + 14 + 11) = 184 / 209 = **88,04%**. Fold 3 sendiri menyumbang 43 temuan dari 44 promosi. Pada fold 1, satu promosi mewakili 1/11 atau 9,09 poin persentase recall. Pada fold 3, satu promosi hanya mewakili 1/44 atau 2,27 poin.
+
+<details>
+<summary>Riwayat perbaikan dari versi 5418e26 ke versi yang dikunci</summary>
+
+**Fold 1 pada versi lama.** Hanya satu dari 11 promosi memicu fitur huruf hias. Pada versi sebelumnya model menemukan 6, melewatkan 5 dan salah menandai 2 komentar. Recall hanya 6/11 = 54,55%. Dua kesalahan berasal dari cara membaca bahasa sehari-hari. Kata *temani* ikut terbaca sebagai *teman* dan *habis mampir* dianggap peringatan. Tiga kasus lain mencampur pujian dengan kata bernada negatif, cerita pribadi atau pernyataan yang menyangkal kerugian.
+
+**Fold 5 pada versi lama.** Model menemukan 14 dari 16 promosi tetapi juga menandai 15 komentar biasa. Precision hanya 14/29 = 48,28%. Sebelas dari 15 kesalahan itu memicu fitur lama *Cerita tentang orang lain*, misalnya saat penulis membahas teman yang susah berhenti bermain.
 
 **Apa yang kami periksa?** Di sampel latih fold 5, hanya 4 dari 177 komentar yang memicu kolom cerita berlabel promosi. Meskipun begitu, setelah memperhitungkan fitur lain dan bobot kelas, model lama memberi kolom itu bobot positif. Ketika kami menghitung ulang skor dengan kontribusi kolom tersebut dibuat nol tanpa melatih ulang, 8 dari 11 salah deteksi tadi turun di bawah ambang, tetapi 2 promosi yang tadinya dikenali juga ikut turun. Pemeriksaan ini hanya untuk memahami perilaku model lama. Kami tidak memakai skor yang diubah untuk menghitung F1.
 
 **Perbaikan di sel 04.** Kami membuang kolom cerita. Sebutan seperti *teman* tetap membantu membaca konteks ajakan. Kami juga membedakan *teman* dari *temani* dan mengenali beberapa penggunaan *habis* sebagai penanda waktu. Saat membaca nama dan klaim kemenangan, model mendapat informasi dari pola nama tersamar dan variasi ejaan seperti *JP* atau *jepe*. Model tetap **Logistic Regression**, dengan ambang 0,5 untuk semua komentar.
 
 **Hasil setelah perbaikan.** Fold 1 menemukan 8 dari 11 promosi (recall 72,73%). Fold 5 menandai 14 komentar. Sebanyak 11 cocok dengan label promosi (precision 78,57%). Jumlah salah deteksi di fold 5 berubah dari 15 ke 3. F1 fold 1 naik dari 63,16% ke 76,19% dan F1 fold 5 naik dari 62,22% ke 73,33%. Sebelas komentar biasa yang sebelumnya memicu fitur cerita kini tidak lagi ditandai. Namun, model melewatkan tiga promosi tambahan di fold 5, termasuk dua testimoni yang berbentuk cerita. Recall fold 5 turun dari 87,50% menjadi 68,75%.
+
+</details>
+
+### Analisis 11 komentar yang lolos
+
+Label AI menandai 103 promosi. Model menemukan 92 dan melewatkan 11. **Sebelas kesalahan ini disebut false negative (FN)** dan berasal dari 9 video. Skor di bawah 0,5 masuk kelas biasa. Setiap skor berasal dari validasi saat video asal komentar disisihkan dari training. Ringkasan ini menyamarkan akun dan nama layanan. Nomor 1–11 mengikuti urutan fold. Kolom terakhir berisi dugaan berdasarkan isi teks dan fitur yang aktif.
+
+| No. | Fold | Isi komentar | Skor | Petunjuk yang sulit dibaca |
+|---:|---:|---|---:|---|
+| 1 | 1 | Mengaku kembali percaya setelah mengenal suatu layanan | 0,032 | Kata *hancur* memicu peringatan. Kalimatnya justru memuji layanan itu. |
+| 2 | 1 | Bercerita tentang setoran kecil dan hasil mingguan | 0,011 | Ada kata *kalah*. Ceritanya juga melebihi batas 25 kata untuk fitur promosi singkat. |
+| 3 | 1 | Teman membeli motor dari hasil kemenangan | 0,032 | Penulis menyangkal bahwa semua pemain bangkrut. Kata *bangkrut* tetap terbaca sebagai peringatan. |
+| 4 | 2 | Menyarankan taruhan bola saat membandingkannya dengan slot | 0,010 | Tidak ada nama layanan. Maksudnya bisa berupa pendapat atau ajakan. |
+| 5 | 3 | Menyebut nama layanan dan nominal lima ribu | 0,056 | Fitur *Nama khas* aktif, tetapi tidak ada tawaran yang jelas. |
+| 6 | 4 | Mengaku modal kecil berubah menjadi uang lebih banyak | 0,303 | Nama terpecah dan satuan uang disingkat. Ada petunjuk ajakan, tetapi skor tetap rendah. |
+| 7 | 5 | Mengaku menang jutaan dan membagikan kode | 0,010 | Singkatan dan angka pengganti huruf menyamarkan rujukan. |
+| 8 | 5 | Membahas risiko judi lalu menyebut jackpot teman | 0,318 | Ada pembahasan risiko sekaligus klaim kemenangan. Maksudnya perlu diperiksa manusia. |
+| 9 | 5 | Mengaku temannya kaya setelah sering bermain | 0,267 | Ada huruf hias, tetapi cerita tentang teman tidak terbaca sebagai ajakan langsung. |
+| 10 | 5 | Memuji hasil besar dari suatu layanan | 0,206 | Nama dipisah dengan spasi. Fitur *Merek dan ajakan langsung* aktif, sedangkan *Nama khas* tidak. |
+| 11 | 5 | Menawarkan tautan judi lewat pesan pribadi | 0,009 | Penulis menawarkan tautan tanpa menuliskan URL. |
+
+**Pola yang berulang.** Sembilan komentar memiliki nilai *Huruf hias* nol. Hanya nomor 8 dan 9 yang memicu fitur itu. Fitur *Pola promosi singkat* tidak aktif pada satu pun dari 11 kasus. Ini membantu menjelaskan kesulitan model. Setiap keputusan tetap berasal dari gabungan seluruh fitur.
+
+**Seberapa yakin kita pada labelnya?** Nomor 8 awalnya masuk kategori B, pembahasan judi tanpa promosi. Audit AI mengubahnya menjadi promosi karena nama layanan dikaitkan dengan kemenangan. Karena kedua tafsir masuk akal, kami tetap menghitungnya sesuai label yang sudah ditetapkan dan mencatat keraguan ini.
+
+**Mengapa tidak menurunkan ambang?** Skor tertinggi di tabel hanya 0,318 dan tujuh skor di bawah 0,1. Menurunkan ambang dari 0,5 ke 0,4 tetap melewatkan semuanya. Kesebelas komentar ini juga lolos pada tiga pembagian video tambahan. Kami memakai hasil ini untuk menjelaskan keterbatasan model dan mempertahankan ambang 0,5.
+
+Nomor 1–5, 7 dan 11 juga lolos di versi `5418e26`. Nomor 6, 8, 9 dan 10 sebelumnya terdeteksi. Angka ini menunjukkan bahwa perubahan fitur bisa memperbaiki sebagian kesalahan sekaligus memunculkan kesalahan lain. Ketiga pembagian tambahan memakai ulang data pengembangan. Rinciannya ada di [pemeriksaan stabilitas](#apakah-hasilnya-lebih-stabil).
+
+<details>
+<summary>Verifikasi 11 kasus dari prediksi yang sudah ada</summary>
+
+Setelah sel 12, jalankan potongan ini di sel kosong untuk menghitung ulang kasus yang terlewat. Kolom *Acuan* berisi label AI. Hasilnya berurutan sesuai tabel di atas. Tidak ada teks asli atau ID yang ditampilkan.
+
+```python
+for nomor_fold, bagian in enumerate(hasil_fold, start=1):
+    lolos = bagian.Acuan.eq(1) & bagian.Prediksi.eq(0)
+    for skor in bagian.loc[lolos, "Skor"]:
+        print(f"Fold {nomor_fold} · {skor:.3f}".replace(".", ","))
+```
+
+Semua 11 kasus masuk sampel tinjauan pengembangan di menu 5. Jika kelak ditinjau, berikan lembar yang diacak tanpa skor atau saran model. Peninjau sebaiknya membaca semua contoh yang dipilih, termasuk prediksi yang benar. Pisahkan tinjauan itu dari labelling uji di menu 6.
+
+</details>
 
 ### Recall promosi tanpa huruf hias
 
@@ -206,7 +285,7 @@ print(promosi_polos.Prediksi.sum(), "dari", len(promosi_polos))
 </details>
 
 <details>
-<summary>Audit terdahulu, skor 14 kasus yang pernah lolos</summary>
+<summary>Riwayat audit 14 kasus lama, termasuk 7 yang masih lolos</summary>
 
 Keempat belas komentar ini dipilih pada audit terdahulu karena pernah lolos. Jumlah yang ditemukan naik dari 5 ke 7. Untuk seluruh 22 kasus awal, jumlahnya naik dari 13 ke 15. Ini hanya penelusuran kasus, bukan sampel uji terpisah. Nomor mengikuti daftar awal 22 kasus. Kolom sebelumnya memakai versi `5418e26`. Ringkasan tidak menyertakan nama, akun atau tautan. Kolom terakhir adalah skor validasi dari model yang tidak dilatih pada video asal komentar. Cetak tebal menandai skor minimal 0,5. Tanda † menunjukkan contoh dengan maksud yang paling meragukan dan perlu diperiksa manusia.
 
@@ -286,7 +365,7 @@ Pada tiga baris pertama kami memakai StratifiedGroupKFold. Dari sepuluh seed per
 
 Kami memeriksa kesalahan dan mencoba beberapa rancangan fitur pada data pengembangan. Pada putaran ini kami mempertahankan ukuran sampel, bobot dan pembagian utama. Saat pola nama yang lebih luas dipakai tanpa memeriksa petunjuk tawaran, lebih banyak penyebutan nama biasa ikut ditandai. Karena itu kami membatasi pemakaiannya dalam fitur promosi singkat. Hasil ini bersifat eksploratif. *Nested cross-validation* memisahkan pemilihan C dari evaluasi tiap fold luar, tetapi tidak menghapus pengaruh keputusan desain yang sudah dibuat dengan melihat data pengembangan. Uji akhir terhadap manusia tetap diperlukan untuk mengetahui kinerja pada label independen.
 
-Angka di sini berlaku sebelum tinjauan manusia. Jika ada koreksi di menu 5, jalankan notebook dari awal. Untuk presentasi gunakan **hasil terbaru sel 19** dan sebutkan sumber label.
+Analisis 11 kasus di atas berlaku untuk label pengembangan versi `e695e0f`. Setelah uji manusia selesai, laporkan hasil uji di **sel 19** sebagai hasil utama. Sebutkan sumber label setiap kali mengutip angka.
 
 ## Mulai
 
@@ -302,7 +381,7 @@ python menu.py
 | 1 | Buka notebook di VS Code atau Jupyter. Pilih kernel Python yang sama lalu **Restart Kernel and Run All**. |
 | 2–3 | Ambil komentar dari tautan atau cari video dengan kata kunci. Kosongkan batas untuk mengambil semua komentar yang dapat diakses. |
 | 4 | Bersihkan ulang hasil scraping jika kamu mengubah isinya secara manual. |
-| 5 | Tinjauan pengembangan opsional untuk pemilik proyek. Periksa 1.070 komentar tanpa melihat jawaban LLM. |
+| 5 | Tinjauan pengembangan untuk eksperimen berikutnya. Lembar ini memuat 1.070 komentar tanpa jawaban LLM. |
 | 6 | Khusus temanmu. Beri label manual untuk 2.152 komentar uji. Jawaban otomatis masuk draf. |
 | Q | Keluar. |
 
@@ -428,7 +507,7 @@ Alat bawaan berjalan di komputer lokal. Jika nanti dihosting sendiri, batasi aks
 2. Baca setiap komentar secara mandiri. Tekan **1** jika mempromosikan judi atau **0** jika berupa kritik, peringatan atau percakapan biasa. **S** untuk melewati dan **Ctrl + Z** untuk mengurungkan. Acuan utamanya adalah makna komentar.
 3. Indikator menunjukkan bagian per 50 jawaban. Ada 43 bagian berisi 50 komentar dan satu bagian terakhir berisi 2 komentar. Pilih **Simpan draf & keluar** kapan saja. Buka lagi di folder yang sama. Tinjau kembali yang dilewati.
 4. Setelah yakin, pilih **Simpan label ke CSV**. Sesudah semua 2.152 jawaban dikonfirmasi, kembalikan `data/test.csv` dan letakkan di folder data proyek. Draf saja belum dapat dipakai untuk evaluasi.
-5. Setelah metode dan threshold ditetapkan, ubah `UJI_AKHIR` di sel 18 menjadi `True` dan jalankan notebook dari awal. Sel 19 menampilkan hasil akhir terhadap label manusia. Hindari menyetel model berdasarkan hasil uji yang sama.
+5. Setelah seluruh label uji dikonfirmasi dan tersimpan, ubah `UJI_AKHIR` di sel 18 menjadi `True` dan jalankan notebook dari awal. Sel 19 menampilkan hasil akhir terhadap label manusia. Hindari menyetel model berdasarkan hasil uji yang sama.
 
 ## Panduan per baris
 
