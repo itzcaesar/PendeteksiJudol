@@ -132,9 +132,34 @@ def kunci_kampanye(teks):
     return re.sub(r"[^a-z0-9]", "", teks).replace("wln", "win")
 
 
+# Pengenalan pola tambahan tidak memakai daftar nama dari label.
+POLA_NAMA = re.compile(
+    r"\b[a-z]{3,}(?:[._-]?\d{2,3}|[ ._-]?(?:4d|77|88|99|777|888)|fourd|toto|hoki|togel|slot|sgp|win)\b",
+    re.IGNORECASE | re.ASCII,
+)
+
+
+def nama_di_teks(teks):
+    """Kembalikan bentuk nama dalam teks, termasuk yang disela tanda gabung Unicode."""
+    bersih = re.sub(r"[\u0300-\u036f]", "", normalisasi(tanpa_akun(teks)))
+    bersih = bersih.translate(KAPITAL_KECIL).translate(KOTAK)
+    return [nama for nama in POLA_NAMA.findall(bersih) if nama.lower() not in KATA_KUNCI]
+
+
+def jejak_lengkap(teks):
+    # Gunakan representasi yang sama pada pembersihan dan pembagian fold.
+    nama = {kunci_kampanye(s) for s in nama_di_teks(teks)}
+    # Bedakan pengecekan kebocoran dari fitur. Samakan kapitalisasi dan angka sisipan.
+    kata = normalisasi(tanpa_akun(teks)).lower()
+    pola = r"\b(?:[a-z]{4,}(?<![ng])gg|[a-z]{3,}\d{1,3}jp|[a-z]{2,}\d[a-z]{2,}\d{2,3}|[a-z]{3,}cash)\b"
+    nama.update(kunci_kampanye(s) for s in re.findall(pola, kata))
+    nama.update(re.findall(r"\b\w*[\u13a0-\u13ff\uab70-\uabbf]\w*\b", kata))
+    return jejak_merek(teks) | nama
+
+
 def jejak_kampanye(teks):
     """Cari kemunculan ulang pola nama, termasuk yang menempel pada kata lain."""
-    jejak = teks.map(jejak_merek)
+    jejak = teks.map(jejak_lengkap)
     nama = {s for s in jejak.explode().dropna() if len(s) >= 6 and re.search(r"(?:win|hoki|togel|toto|sgp|[0-9])$", s)}
     if not nama:
         return jejak
