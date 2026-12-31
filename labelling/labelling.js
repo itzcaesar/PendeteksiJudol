@@ -59,7 +59,7 @@ async function jalankan(aksi) {
       const adaDraf = sesi.draf || sesi.dilewati;
       const judul = diterapkan ? 'Label tersimpan' : adaDraf ? 'Draf tersimpan' : 'Sesi selesai';
       const pesan = diterapkan ? sesi.draf + ' label sudah tersimpan di CSV. Kamu bisa menutup tab ini.'
-        : adaDraf ? 'Buka lagi lembar yang sama dari folder ini untuk melanjutkan draf.'
+        : adaDraf ? 'Buka kembali halaman labelling untuk melanjutkan draf.'
         : 'Kamu bisa menutup tab ini.';
       document.querySelector('main').innerHTML = '<article><h1>' + judul + '</h1><p>' + pesan + '</p></article>';
       elemen('keluar').disabled = true;

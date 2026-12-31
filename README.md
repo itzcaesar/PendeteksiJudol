@@ -1,6 +1,10 @@
 # Deteksi promosi judi online di komentar YouTube
 
-Buka **[pipeline.ipynb](pipeline.ipynb)** untuk presentasi. Metode dikunci pada commit `e695e0f`, dengan tag Git lokal `metode-v1`. Gunakan [panduan per baris](#panduan-per-baris) untuk belajar kodenya.
+Buka **[pipeline.ipynb](pipeline.ipynb)** untuk presentasi. Metode dikunci pada commit `e695e0f` dengan tag `metode-v1`. Gunakan [panduan per baris](#panduan-per-baris) untuk belajar kodenya.
+
+**[Panduan hosting labelling di VPS](labelling/README.md)** · [Lembar uji berisi 2.152 komentar tanpa jawaban](labelling/lembar_uji.csv)
+
+Untuk menjalankan labelling, cukup gunakan folder [labelling/](labelling/) dari branch `main`. Kode dan lembar awal tersedia untuk umum. Login, draf, jawaban dan data penelitian asli tetap terpisah. Untuk melihat hasil penelitian, buka keluaran notebook yang sudah tersimpan. Menjalankan ulang penelitian memerlukan [empat CSV lokal](#data-dan-file-proyek).
 
 > **F1 gabungan 88,04% pada 18.901 komentar validasi berlabel AI.**
 >
@@ -401,7 +405,7 @@ Coba “Jangan main slot gacor” dan “main di pulau777 auto maxwin” di sel 
 
 ## Data dan file proyek
 
-Folder `data/` tidak diunggah ke Git. Jika berpindah komputer, salin empat CSV ini bersama proyek.
+Folder `data/` tidak diunggah ke Git. Jika pemilik memindahkan penelitian ke komputer lain, salin empat CSV ini secara privat. Lembar publik memakai ID pengganti dan menyamarkan sebutan akun serta tautan. Lembar ini hanya dipakai untuk labelling. Jangan menyalinnya sebagai pengganti berkas uji asli untuk notebook.
 
 | Berkas | Isi dan kegunaan |
 |---|---|
@@ -423,6 +427,7 @@ Untuk mengecek sumber secara pribadi, gunakan `https://www.youtube.com/watch?v=V
 | [src/cleaning.py](src/cleaning.py) | Membersihkan teks, memisahkan video dan menyaring salinan, akun serta pola nama yang sama. Dipakai pada menu 4 dan di notebook. |
 | [src/labelling.py](src/labelling.py) | Menghasilkan label pengembangan lewat LLM lokal bila diminta, memeriksa sumber label, menyiapkan sampel tinjauan dan membaca lembar manual. |
 | [labelling/labelling.py](labelling/labelling.py) | Menjalankan halaman labelling manual di menu 5–6 dan menyimpan draf atau label ke CSV. |
+| [labelling/README.md](labelling/README.md) dan [labelling/lembar_uji.csv](labelling/lembar_uji.csv) | Panduan hosting privat, lembar awal tanpa jawaban, cara mengembalikan hasil ke komputer pemilik. |
 | [labelling.html](labelling/labelling.html), [labelling.css](labelling/labelling.css), [labelling.js](labelling/labelling.js) | Struktur halaman, tema gelap dan aksi tombol untuk labelling. |
 | [requirements.txt](requirements.txt), [.gitignore](.gitignore), [.gitattributes](.gitattributes) | Dependensi Python, pengecualian Git dan format akhir baris. |
 
@@ -501,7 +506,9 @@ Kedua prompt dapat dijalankan ulang, tetapi 430 keputusan koreksi memerlukan pem
 
 ## Labelling uji oleh temanmu
 
-Alat bawaan berjalan di komputer lokal. Jika nanti dihosting sendiri, batasi akses ke teman yang memberi label, pisahkan folder data uji dari proyek utama dan pastikan draf serta CSV tersimpan di penyimpanan persisten. Jangan unggah folder proyek beserta label LLM untuk penilai.
+**Melalui VPS.** Ikuti [panduan hosting](labelling/README.md) dan berikan alamat HTTPS serta akses privat kepada satu teman. Draf dan CSV disimpan di VPS. Setelah labelling selesai, unduh hasil sebagai `data/hasil-vps.csv` dan jalankan `python labelling/labelling.py --impor data/hasil-vps.csv` di komputer pemilik. Impor memindahkan jawaban ke ID asli sambil mempertahankan teks untuk evaluasi. Catat dalam laporan bahwa penilai melihat salinan dengan sebutan akun dan tautan yang disamarkan. Hindari mengisi lembar lokal dan VPS secara bersamaan.
+
+**Secara lokal dengan data asli.** Gunakan langkah berikut jika pemilik memilih labelling langsung pada lembar asli.
 
 1. Di komputer yang sama pilih **menu 6**. Untuk komputer lain, cukup berikan folder [labelling/](labelling/) dan `data/test.csv` dengan susunan yang sama. Jalankan `python -m pip install pandas` sekali, lalu `python labelling/labelling.py`. Jangan sertakan jawaban AI, skor model, notebook atau hasil tinjauan.
 2. Baca setiap komentar secara mandiri. Tekan **1** jika mempromosikan judi atau **0** jika berupa kritik, peringatan atau percakapan biasa. **S** untuk melewati dan **Ctrl + Z** untuk mengurungkan. Acuan utamanya adalah makna komentar.
@@ -1011,37 +1018,42 @@ Buka bagian yang ingin dipelajari. Nomor baris notebook dihitung mulai dari 1 di
 
 | Baris | Yang dilakukan kode |
 |---|---|
-| [1–13](labelling/labelling.py#L1-L13) | Siapkan server lokal, pengelola berkas, pembaca tabel, pemeriksaan versi, kunci akses dan pembuka browser. |
-| [16–20](labelling/labelling.py#L16-L20) | Pilih lembar review atau test dan baca CSV sebagai teks. |
-| [21–26](labelling/labelling.py#L21-L26) | Periksa nama kolom, ID, status checked dan label yang sudah dikonfirmasi. |
-| [28–36](labelling/labelling.py#L28-L36) | Jika komentar sumber tersedia, cocokkan ID dan teks berdasarkan pembagian video. Kembalikan lembar dan jalurnya. |
-| [39–46](labelling/labelling.py#L39-L46) | Buat sesi, tentukan nama draf, catat versi isi awal dan mulai nomor langkah dari nol. |
-| [47–51](labelling/labelling.py#L47-L51) | Petakan ID ke nomor baris dan siapkan daftar jawaban, komentar tertunda serta riwayat. Pulihkan jika ada draf. |
-| [53–54](labelling/labelling.py#L53-L54) | Baca isi draf bila tersedia. |
-| [56–61](labelling/labelling.py#L56-L61) | Periksa kecocokan versi CSV agar jawaban lama tidak diterapkan pada lembar yang berbeda. |
-| [62–70](labelling/labelling.py#L62-L70) | Pulihkan jawaban dan riwayat. Tolak ID ganda, ID asing atau label yang tidak valid. |
-| [72–74](labelling/labelling.py#L72-L74) | Temukan komentar berikutnya yang belum dijawab dan belum dilewati. |
-| [76–84](labelling/labelling.py#L76-L84) | Siapkan data untuk browser berupa jenis lembar, nama file, progres dan jumlah draf. |
-| [85–90](labelling/labelling.py#L85-L90) | Sertakan nomor komentar, teks, izin untuk mengurungkan dan nomor langkah saat ini. |
-| [92–95](labelling/labelling.py#L92-L95) | Batalkan penyimpanan jika draf atau CSV telah diedit sesi lain. |
-| [97–106](labelling/labelling.py#L97-L106) | Periksa versi, rangkai draf JSON, tulis sementara dan ganti draf sebelumnya. |
-| [107–110](labelling/labelling.py#L107-L110) | Buang draf yang sudah kosong dan perbarui status sesi. |
-| [112–117](labelling/labelling.py#L112-L117) | Salin tabel lalu masukkan setiap jawaban berdasarkan ID dan ubah checked menjadi 1. |
-| [118–122](labelling/labelling.py#L118-L122) | Tulis CSV sementara, periksa versi lagi, terapkan CSV lalu hapus draf yang sudah diterapkan. |
-| [124–132](labelling/labelling.py#L124-L132) | Tolak klik lama. Tangani keluar atau penyimpanan final terlebih dahulu. |
-| [134–138](labelling/labelling.py#L134-L138) | Salin status agar perubahan baru diterapkan setelah penyimpanan berhasil. |
-| [139–144](labelling/labelling.py#L139-L144) | Batalkan aksi terakhir sesuai jenisnya. |
-| [145–147](labelling/labelling.py#L145-L147) | Tampilkan lagi komentar yang dilewati bila daftar utama sudah habis. |
-| [148–157](labelling/labelling.py#L148-L157) | Simpan pilihan, catat riwayat, tolak perintah asing, simpan draf lalu naikkan nomor langkah. |
-| [160–168](labelling/labelling.py#L160-L168) | Buat penangan permintaan dan siapkan respons dalam format yang sesuai. |
-| [169–175](labelling/labelling.py#L169-L175) | Tetapkan jenis isi dan header browser, nonaktifkan cache lalu kirim respons. |
-| [177–188](labelling/labelling.py#L177-L188) | Kirim HTML, CSS, JavaScript atau satu komentar melalui GET. Jalur lain ditolak. |
-| [189–197](labelling/labelling.py#L189-L197) | Batasi permintaan POST ke alamat lokal dan bentuk data yang diharapkan. Periksa ukuran pesan. |
-| [198–206](labelling/labelling.py#L198-L206) | Baca aksi, jalankan satu per satu dan hentikan server saat sesi selesai. |
-| [207–212](labelling/labelling.py#L207-L212) | Kirim pesan kesalahan untuk permintaan rusak, versi yang berubah atau masalah penyimpanan. |
-| [215–223](labelling/labelling.py#L215-L223) | Buka satu sesi pada alamat 127.0.0.1 dengan port yang tersedia. Tampilkan petunjuk. |
-| [224–226](labelling/labelling.py#L224-L226) | Buka browser bila diminta dan layani permintaan hingga sesi berakhir. |
-| [229–236](labelling/labelling.py#L229-L236) | Jalankan sebagai program Python mandiri. Buka lembar uji secara bawaan dan tangani penghentian. |
+| [1–15](labelling/labelling.py#L1-L15) | Siapkan server lokal, pengelola berkas, pembaca tabel, pemeriksaan versi, kunci akses dan pembuka browser. |
+| [18–22](labelling/labelling.py#L18-L22) | Pilih lembar review atau test dan baca CSV sebagai teks. |
+| [23–28](labelling/labelling.py#L23-L28) | Periksa nama kolom, ID, status checked dan label yang sudah dikonfirmasi. |
+| [30–38](labelling/labelling.py#L30-L38) | Jika komentar sumber tersedia, cocokkan ID dan teks berdasarkan pembagian video. Kembalikan lembar dan jalurnya. |
+| [41–48](labelling/labelling.py#L41-L48) | Buat sesi, tentukan nama draf, catat versi isi awal dan mulai nomor langkah dari nol. |
+| [49–53](labelling/labelling.py#L49-L53) | Petakan ID ke nomor baris dan siapkan daftar jawaban, komentar tertunda serta riwayat. Pulihkan jika ada draf. |
+| [55–56](labelling/labelling.py#L55-L56) | Baca isi draf bila tersedia. |
+| [58–63](labelling/labelling.py#L58-L63) | Periksa kecocokan versi CSV agar jawaban lama tidak diterapkan pada lembar yang berbeda. |
+| [64–72](labelling/labelling.py#L64-L72) | Pulihkan jawaban dan riwayat. Tolak ID ganda, ID asing atau label yang tidak valid. |
+| [74–76](labelling/labelling.py#L74-L76) | Temukan komentar berikutnya yang belum dijawab dan belum dilewati. |
+| [78–86](labelling/labelling.py#L78-L86) | Siapkan data untuk browser berupa jenis lembar, nama file, progres dan jumlah draf. |
+| [87–92](labelling/labelling.py#L87-L92) | Sertakan nomor komentar, teks, izin untuk mengurungkan dan nomor langkah saat ini. |
+| [94–97](labelling/labelling.py#L94-L97) | Batalkan penyimpanan jika draf atau CSV telah diedit sesi lain. |
+| [99–108](labelling/labelling.py#L99-L108) | Periksa versi, rangkai draf JSON, tulis sementara dan ganti draf sebelumnya. |
+| [109–112](labelling/labelling.py#L109-L112) | Buang draf yang sudah kosong dan perbarui status sesi. |
+| [114–119](labelling/labelling.py#L114-L119) | Salin tabel lalu masukkan setiap jawaban berdasarkan ID dan ubah checked menjadi 1. |
+| [120–124](labelling/labelling.py#L120-L124) | Tulis CSV sementara, periksa versi lagi, terapkan CSV lalu hapus draf yang sudah diterapkan. |
+| [126–134](labelling/labelling.py#L126-L134) | Tolak klik lama. Tangani keluar atau penyimpanan final terlebih dahulu. |
+| [136–140](labelling/labelling.py#L136-L140) | Salin status agar perubahan baru diterapkan setelah penyimpanan berhasil. |
+| [141–146](labelling/labelling.py#L141-L146) | Batalkan aksi terakhir sesuai jenisnya. |
+| [147–149](labelling/labelling.py#L147-L149) | Tampilkan lagi komentar yang dilewati bila daftar utama sudah habis. |
+| [150–159](labelling/labelling.py#L150-L159) | Simpan pilihan, catat riwayat, tolak perintah asing, simpan draf lalu naikkan nomor langkah. |
+| [162–170](labelling/labelling.py#L162-L170) | Buat penangan permintaan dan siapkan respons dalam format yang sesuai. |
+| [171–177](labelling/labelling.py#L171-L177) | Tetapkan jenis isi dan header browser, nonaktifkan cache lalu kirim respons. |
+| [179–190](labelling/labelling.py#L179-L190) | Kirim HTML, CSS, JavaScript atau satu komentar melalui GET. Jalur lain ditolak. |
+| [191–197](labelling/labelling.py#L191-L197) | Periksa jalur, Host, Origin dan tipe isi sebelum menerima aksi. |
+| [198–204](labelling/labelling.py#L198-L204) | Batasi ukuran permintaan dan proses aksi satu per satu. |
+| [205–214](labelling/labelling.py#L205-L214) | Pertahankan layanan VPS setelah keluar atau konfirmasi. Di komputer lokal, hentikan server saat sesi selesai. |
+| [215–220](labelling/labelling.py#L215-L220) | Laporkan kesalahan format, konflik data, atau kegagalan menyimpan. |
+| [223–231](labelling/labelling.py#L223-L231) | Cocokkan ID dan isi lembar kerja dengan 2.152 komentar pada salinan publik. |
+| [234–243](labelling/labelling.py#L234-L243) | Tolak impor yang belum lengkap atau yang berisiko menimpa progres lokal. |
+| [244–253](labelling/labelling.py#L244-L253) | Pasangkan ID pengganti dengan ID asli lalu simpan jawaban ke CSV secara aman. |
+| [256–265](labelling/labelling.py#L256-L265) | Batasi mode VPS ke lembar uji. Pilih folder kerja dan port loopback sesuai mode. |
+| [266–276](labelling/labelling.py#L266-L276) | Tetapkan domain yang diizinkan dan buka browser hanya pada mode lokal. |
+| [279–285](labelling/labelling.py#L279-L285) | Baca argumen untuk mode lokal, VPS atau impor. |
+| [286–297](labelling/labelling.py#L286-L297) | Jalankan mode yang dipilih dan tangani kesalahan atau interupsi. |
 
 </details>
 
@@ -1132,6 +1144,7 @@ Buka bagian yang ingin dipelajari. Nomor baris notebook dihitung mulai dari 1 di
 |---|---|
 | [1](.gitattributes#L1) | Gunakan deteksi otomatis berkas teks di Git. |
 | [2](.gitattributes#L2) | Pertahankan akhir baris LF untuk notebook agar perbedaan antarversi mudah dibaca. |
+| [3](.gitattributes#L3) | Gunakan LF pada lembar publik supaya pemeriksaan SHA-256 sama di Windows dan Linux. |
 
 </details>
 
@@ -1143,6 +1156,7 @@ Buka bagian yang ingin dipelajari. Nomor baris notebook dihitung mulai dari 1 di
 | [1–4](.gitignore#L1-L4) | Abaikan cache Python, lingkungan virtual dan salinan otomatis Jupyter. |
 | [5–7](.gitignore#L5-L7) | Hindari memasukkan pengaturan lokal dan kode akses ke Git. |
 | [8–10](.gitignore#L8-L10) | Abaikan draf labelling, file sementara dan arsip lokal. |
-| [11](.gitignore#L11) | Simpan seluruh data penelitian di komputer pemilik proyek. |
+| [11–14](.gitignore#L11-L14) | Abaikan folder data, CSV hasil dan salinannya. Hanya lembar publik tanpa jawaban yang disertakan. |
+| [15–17](.gitignore#L15-L17) | Abaikan arsip ZIP dan berkas kunci lokal. |
 
 </details>

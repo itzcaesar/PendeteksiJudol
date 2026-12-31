@@ -1,2 +1,3 @@
 * text=auto
 *.ipynb text eol=lf
+labelling/lembar_uji.csv text eol=lf

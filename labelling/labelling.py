@@ -1,9 +1,11 @@
-"""Buka satu daftar komentar di browser untuk dinilai secara manual."""
+"""Labelling manual untuk satu orang, di komputer lokal atau di balik proxy HTTPS privat."""
+import argparse
 from hashlib import sha256
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from pathlib import Path
 import json
-import sys
+import os
+from pathlib import Path
+import re
 from threading import Lock
 import webbrowser
 
@@ -13,10 +15,10 @@ FOLDER = Path(__file__).resolve().parent
 DATA = FOLDER.parent / "data"
 
 
-def buka_lembar(nama):
+def buka_lembar(nama, folder=DATA):
     if nama not in ("review", "test"):
         raise ValueError("Pilih review atau test.")
-    berkas = DATA / f"{nama}.csv"
+    berkas = folder / f"{nama}.csv"
     lembar = pd.read_csv(berkas, dtype=str, keep_default_na=False)
     if list(lembar) != ["cid", "text", "label", "checked"]:
         raise ValueError(f"Kolom {berkas.name} tidak sesuai.")
@@ -26,8 +28,8 @@ def buka_lembar(nama):
         raise ValueError("Label harus 0 atau 1.")
 
     # Teman yang memberi label cukup menerima lembar kosong dan alat ini.
-    if (DATA / "comments.csv").exists():
-        sumber = pd.read_csv(DATA / "comments.csv", usecols=["cid", "text", "split"],
+    if (folder / "comments.csv").exists():
+        sumber = pd.read_csv(folder / "comments.csv", usecols=["cid", "text", "split"],
                              dtype=str, keep_default_na=False)
         bagian = "test" if nama == "test" else "dev"
         teks = sumber[sumber.split == bagian].set_index("cid").text
@@ -37,8 +39,8 @@ def buka_lembar(nama):
 
 
 class Sesi:
-    def __init__(self, nama):
-        self.lembar, self.berkas = buka_lembar(nama)
+    def __init__(self, nama, folder=DATA):
+        self.lembar, self.berkas = buka_lembar(nama, folder)
         self.jenis = "Tinjauan pengembangan" if nama == "review" else "Uji manual"
         self.draf = self.berkas.with_suffix(".draf.json")
         self.versi_csv = sha256(self.berkas.read_bytes()).hexdigest()
@@ -188,7 +190,7 @@ class Halaman(BaseHTTPRequestHandler):
 
     def do_POST(self):
         if (self.path != "/aksi" or self.headers.get("Host") != self.server.alamat
-                or self.headers.get("Origin") != "http://" + self.server.alamat
+                or self.headers.get("Origin") != self.server.asal
                 or self.headers.get("Content-Type") != "application/json"):
             return self.kirim({}, 403)
         try:
@@ -200,8 +202,14 @@ class Halaman(BaseHTTPRequestHandler):
                 sesi = self.server.sesi
                 sesi.lakukan(pesan["aksi"], pesan["langkah"])
                 if pesan["aksi"] in ("keluar", "terapkan"):
+                    if self.server.di_vps:
+                        # Setelah CSV berubah, sesi baru harus membaca ulang isi dan versinya.
+                        if pesan["aksi"] == "terapkan":
+                            self.server.sesi = Sesi("test", sesi.berkas.parent)
+                        self.server.sesi.langkah = sesi.langkah + 1
                     self.kirim({"selesai": True})
-                    self.server.shutdown()
+                    if not self.server.di_vps:
+                        self.server.shutdown()
                     return
                 self.kirim(self.server.sesi.tampilan())
         except (KeyError, TypeError, json.JSONDecodeError):
@@ -209,26 +217,79 @@ class Halaman(BaseHTTPRequestHandler):
         except ValueError as masalah:
             self.kirim({"galat": str(masalah)}, 409)
         except OSError:
-            self.kirim({"galat": "Gagal menyimpan. Periksa izin folder data dan tutup Excel, lalu coba lagi."}, 500)
+            self.kirim({"galat": "Gagal menyimpan. Periksa izin folder data dan pastikan CSV tidak terkunci."}, 500)
 
 
-def buka(nama="test", *, buka_browser=True):
-    sesi = Sesi(nama)
-    with ThreadingHTTPServer(("127.0.0.1", 0), Halaman) as server:
+def periksa_salinan(lembar):
+    contoh = pd.read_csv(FOLDER / "lembar_uji.csv", dtype=str, keep_default_na=False)
+    if (len(contoh) != 2152 or not contoh.cid.is_unique or not contoh.label.eq("").all()
+            or not contoh.checked.eq("0").all()):
+        raise ValueError("Periksa lembar awal. Harus ada 2.152 ID unik tanpa jawaban.")
+    teks = lembar.set_index("cid").text
+    if (len(lembar) != len(contoh) or not teks.index.is_unique
+            or not contoh.text.eq(contoh.cid.map(teks)).all()):
+        raise ValueError("ID atau teks berbeda dari lembar publik. Jangan timpa data yang ada.")
+
+
+def impor_hasil(berkas):
+    # Pertahankan ID YouTube dan teks asli untuk sel 18. Hanya jawaban yang dipindahkan.
+    sesi = Sesi("test")
+    if sesi.versi_draf is not None or sesi.lembar.checked.ne("0").any() or sesi.lembar.label.ne("").any():
+        raise ValueError("Ada draf atau label lokal. Impor dibatalkan agar pekerjaanmu tetap aman.")
+    hasil = pd.read_csv(berkas, dtype=str, keep_default_na=False)
+    if (list(hasil) != list(sesi.lembar) or not hasil.checked.eq("1").all()
+            or not hasil.label.isin(["0", "1"]).all()):
+        raise ValueError("Hasil VPS harus berupa CSV dengan seluruh label sudah dikonfirmasi.")
+    periksa_salinan(hasil)
+    kode = sesi.lembar.cid.map(lambda cid: "uji-" + sha256(cid.encode()).hexdigest()[:16])
+    if not kode.is_unique or set(kode) != set(hasil.cid):
+        raise ValueError("ID uji lokal berbeda dari kumpulan komentar di VPS.")
+    sesi.lembar["label"] = kode.map(hasil.set_index("cid").label)
+    sesi.lembar["checked"] = "1"
+    sementara = sesi.berkas.with_suffix(".csv.tmp")
+    sesi.lembar.to_csv(sementara, index=False, encoding="utf-8-sig")
+    sesi.periksa_versi()
+    sementara.replace(sesi.berkas)
+    print("2.152 jawaban sudah dipasangkan dengan komentar asli. Uji akhir belum dijalankan.")
+
+
+def buka(nama="test", *, buka_browser=True, domain=None):
+    if domain is None:
+        sesi = Sesi(nama)
+    else:
+        if nama != "test" or not re.fullmatch(r"[a-z0-9-]+(?:\.[a-z0-9-]+)+", domain):
+            raise ValueError("Mode VPS hanya untuk test. Isi nama domain saja, misalnya label.contoh.id.")
+        folder = Path(os.environ.get("LABELLING_DATA", FOLDER / "data"))
+        sesi = Sesi("test", folder)
+        periksa_salinan(sesi.lembar)
+    with ThreadingHTTPServer(("127.0.0.1", 8765 if domain else 0), Halaman) as server:
         server.sesi = sesi
         server.kunci = Lock()
-        server.alamat = f"127.0.0.1:{server.server_port}"
-        url = "http://" + server.alamat
-        print(f"Labelling {sesi.jenis} · {url}", flush=True)
-        print("Biarkan terminal terbuka. Di browser, pilih Simpan draf & keluar atau Simpan label ke CSV.")
-        if buka_browser:
-            webbrowser.open(url)
+        server.di_vps = domain is not None
+        server.alamat = domain or f"127.0.0.1:{server.server_port}"
+        server.asal = ("https://" if domain else "http://") + server.alamat
+        print(f"Labelling {sesi.jenis} · {server.asal}", flush=True)
+        if not server.di_vps:
+            print("Biarkan terminal terbuka. Di browser, pilih Simpan draf & keluar atau Simpan label ke CSV.")
+            if buka_browser:
+                webbrowser.open(server.asal)
         server.serve_forever()
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("nama", choices=["review", "test"], default="test", nargs="?")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--vps", metavar="DOMAIN", help="Layani uji manual di balik proxy HTTPS privat.")
+    mode.add_argument("--impor", type=Path, metavar="CSV", help="Salin label VPS ke data uji asli di komputer pemilik.")
+    opsi = parser.parse_args()
     try:
-        buka(sys.argv[1] if len(sys.argv) > 1 else "test")
+        if opsi.impor:
+            if opsi.nama != "test":
+                parser.error("Impor hanya tersedia untuk data uji.")
+            impor_hasil(opsi.impor)
+        else:
+            buka(opsi.nama, domain=opsi.vps)
     except (ValueError, OSError, KeyError) as masalah:
         print(f"Daftar komentar tidak bisa dibuka. Periksa folder data.\n{masalah}")
         raise SystemExit(1)

@@ -9,3 +9,9 @@ kode_penilai.txt
 *.tmp
 *.tar.gz
 data/
+*.csv
+!labelling/lembar_uji.csv
+*.csv.*
+*.zip
+*.pem
+*.key
